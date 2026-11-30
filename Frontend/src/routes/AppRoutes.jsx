@@ -7,7 +7,7 @@ import MainLayout from "../layouts/MainLayout";
 
 // ===== Teammate's pages (modules 1 to 7) =====
 // When a page is ready, un-comment its import and use it in the <Route> below.
-// import Dashboard from "../pages/Dashboard/Dashboard";
+import Dashboard from "../pages/Dashboard/Dashboard";
 // import Patients from "../pages/Patients/Patients";
 // import Appointments from "../pages/Appointments/Appointments";
 // import Prescriptions from "../pages/Prescriptions/Prescriptions";
@@ -53,7 +53,7 @@ export default function AppRoutes() {
         <Route index element={<Navigate to="/dashboard" replace />} />
 
         {/* ===== Teammate (1 to 7) ===== */}
-        <Route path="/dashboard" element={<Placeholder title="Dashboard" />} />
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/patients" element={<Placeholder title="Patients" />} />
         <Route path="/appointments" element={<Placeholder title="Appointments" />} />
         <Route path="/prescriptions" element={<Placeholder title="Prescriptions" />} />
