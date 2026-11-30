@@ -7,19 +7,45 @@ const Invoice = require("../models/Invoice");
 const MedicalRecord = require("../models/MedicalRecord");
 const asyncHandler = require("../utils/asyncHandler");
 
-// GET /api/patients?search=arjun&riskLevel=High
+// GET /api/patients?search=arjun&riskLevel=High&gender=Male
 const getPatients = asyncHandler(async (req, res) => {
   const filter = {};
 
   if (req.query.search) {
-    filter.name = { $regex: req.query.search, $options: "i" };
+    // Escape special characters so the search text is treated as plain text
+    const text = req.query.search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    filter.$or = [
+      { name: { $regex: text, $options: "i" } },
+      { phone: { $regex: text, $options: "i" } },
+      { email: { $regex: text, $options: "i" } },
+    ];
   }
   if (req.query.riskLevel) {
     filter.riskLevel = req.query.riskLevel;
   }
+  if (req.query.gender) {
+    filter.gender = req.query.gender;
+  }
 
   const patients = await Patient.find(filter).sort({ createdAt: -1 });
   res.json(patients);
+});
+
+// GET /api/patients/stats
+const getPatientStats = asyncHandler(async (req, res) => {
+  const startOfMonth = new Date();
+  startOfMonth.setDate(1);
+  startOfMonth.setHours(0, 0, 0, 0);
+
+  const [total, high, medium, low, newThisMonth] = await Promise.all([
+    Patient.countDocuments(),
+    Patient.countDocuments({ riskLevel: "High" }),
+    Patient.countDocuments({ riskLevel: "Medium" }),
+    Patient.countDocuments({ riskLevel: "Low" }),
+    Patient.countDocuments({ createdAt: { $gte: startOfMonth } }),
+  ]);
+
+  res.json({ total, high, medium, low, newThisMonth });
 });
 
 // GET /api/patients/:id
@@ -73,4 +99,4 @@ const deletePatient = asyncHandler(async (req, res) => {
   res.json({ message: "Patient deleted successfully" });
 });
 
-module.exports = { getPatients, getPatient, createPatient, updatePatient, deletePatient };
+module.exports = { getPatients, getPatientStats, getPatient, createPatient, updatePatient, deletePatient };
