@@ -11,9 +11,9 @@ import Dashboard from "../pages/Dashboard/Dashboard";
 import Patients from "../pages/Patients/Patients";
 import Appointments from "../pages/Appointments/Appointments";
 import Prescriptions from "../pages/Prescriptions/Prescriptions";
-// import LabReports from "../pages/LabReports/LabReports";
-// import TreatmentPlans from "../pages/TreatmentPlans/TreatmentPlans";
-// import Billing from "../pages/Billing/Billing";
+import LabReports from "../pages/LabReports/LabReports";
+import TreatmentPlans from "../pages/TreatmentPlans/TreatmentPlans";
+import Billing from "../pages/Billing/Billing";
 
 // ===== Your pages (modules 8 to 14) =====
 import MedicalRecords from "../pages/MedicalRecords/MedicalRecords";
@@ -57,9 +57,9 @@ export default function AppRoutes() {
         <Route path="/patients" element={<Patients />} />
         <Route path="/appointments" element={<Appointments />} />
         <Route path="/prescriptions" element={<Prescriptions />} />
-        <Route path="/lab-reports" element={<Placeholder title="Lab Reports" />} />
-        <Route path="/treatment-plans" element={<Placeholder title="Treatment Plans" />} />
-        <Route path="/billing" element={<Placeholder title="Billing & Invoices" />} />
+        <Route path="/lab-reports" element={<LabReports />} />
+        <Route path="/treatment-plans" element={<TreatmentPlans />} />
+        <Route path="/billing" element={<Billing />} />
 
         {/* ===== You (8 to 14) ===== */}
         <Route path="/medical-records" element={<MedicalRecords />} />
