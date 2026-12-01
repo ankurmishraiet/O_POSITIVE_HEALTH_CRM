@@ -9,8 +9,8 @@ import MainLayout from "../layouts/MainLayout";
 // When a page is ready, un-comment its import and use it in the <Route> below.
 import Dashboard from "../pages/Dashboard/Dashboard";
 import Patients from "../pages/Patients/Patients";
-// import Appointments from "../pages/Appointments/Appointments";
-// import Prescriptions from "../pages/Prescriptions/Prescriptions";
+import Appointments from "../pages/Appointments/Appointments";
+import Prescriptions from "../pages/Prescriptions/Prescriptions";
 // import LabReports from "../pages/LabReports/LabReports";
 // import TreatmentPlans from "../pages/TreatmentPlans/TreatmentPlans";
 // import Billing from "../pages/Billing/Billing";
@@ -55,8 +55,8 @@ export default function AppRoutes() {
         {/* ===== Teammate (1 to 7) ===== */}
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/patients" element={<Patients />} />
-        <Route path="/appointments" element={<Placeholder title="Appointments" />} />
-        <Route path="/prescriptions" element={<Placeholder title="Prescriptions" />} />
+        <Route path="/appointments" element={<Appointments />} />
+        <Route path="/prescriptions" element={<Prescriptions />} />
         <Route path="/lab-reports" element={<Placeholder title="Lab Reports" />} />
         <Route path="/treatment-plans" element={<Placeholder title="Treatment Plans" />} />
         <Route path="/billing" element={<Placeholder title="Billing & Invoices" />} />

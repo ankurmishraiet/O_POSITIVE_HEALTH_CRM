@@ -1,9 +1,17 @@
 const express = require("express");
-const { getAll, getOne, create, update, remove } = require("../controllers/appointmentController");
+const {
+  getAppointments,
+  getAppointmentStats,
+  getAppointment,
+  createAppointment,
+  updateAppointment,
+  deleteAppointment,
+} = require("../controllers/appointmentController");
 
 const router = express.Router();
 
-router.route("/").get(getAll).post(create);
-router.route("/:id").get(getOne).put(update).delete(remove);
+router.route("/").get(getAppointments).post(createAppointment);
+router.get("/stats", getAppointmentStats);
+router.route("/:id").get(getAppointment).put(updateAppointment).delete(deleteAppointment);
 
 module.exports = router;
