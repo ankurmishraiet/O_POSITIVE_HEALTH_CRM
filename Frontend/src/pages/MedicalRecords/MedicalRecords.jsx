@@ -15,6 +15,7 @@ import {
   getMedicalRecords,
   getMedicalRecordStats,
   deleteMedicalRecord,
+  downloadMedicalRecordFile,
 } from "./services/medicalRecordsService";
 
 const EMPTY_FILTERS = {
@@ -83,23 +84,29 @@ export default function MedicalRecords() {
   };
 
   // Ask first, then delete, then reload the list and stats
-  const handleDelete = async (record) => {
-    const confirmed = window.confirm(
-      `Delete the ${record.recordType} for ${record.patientName}? This cannot be undone.`
-    );
-    if (!confirmed) return;
+ const handleDelete = async (record) => {
+  const confirmed = window.confirm(
+    `Delete the ${record.recordType} for ${record.patientName}? This cannot be undone.`
+  );
+  if (!confirmed) return;
 
+  try {
+    await deleteMedicalRecord(record.id);
+    refreshAll();
+  } catch (e) {
+    console.log("DELETE ERROR:", e.message);   // new
+    window.alert("Delete failed: " + e.message); // new
+    setError(e.message);
+  }
+};
+
+  // Opens the file from the backend in a new tab
+  const handleDownload = async (record) => {
     try {
-      await deleteMedicalRecord(record.id);
-      refreshAll();
+      await downloadMedicalRecordFile(record.id);
     } catch (e) {
       setError(e.message);
     }
-  };
-
-  // Mock data has no real files yet. Replace this when the backend gives a file URL.
-  const handleDownload = (record) => {
-    window.alert(`Download for ${record.fileName} will work once the backend is connected.`);
   };
 
   return (

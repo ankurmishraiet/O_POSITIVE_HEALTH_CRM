@@ -9,6 +9,7 @@ import { Download, Eye, FileX, Trash2 } from "lucide-react";
 
 // "Arjun Sharma" -> "AS"
 function getInitials(name) {
+  if (!name) return "?"; // no name, so no crash
   return name
     .split(" ")
     .map((word) => word[0])
@@ -19,6 +20,7 @@ function getInitials(name) {
 
 // "2026-05-20" -> "20 May 2026"
 function formatDate(dateString) {
+  if (!dateString) return "-";
   return new Date(dateString).toLocaleDateString("en-IN", {
     day: "2-digit",
     month: "short",
@@ -110,8 +112,10 @@ export default function MedicalRecordsTable({
                         {getInitials(record.patientName)}
                       </div>
                       <div>
-                        <p className="font-medium text-slate-900">{record.patientName}</p>
-                        <p className="text-xs text-slate-500">{record.id}</p>
+                        <p className="font-medium text-slate-900">{record.patientName || "Unknown patient"}</p>
+                        <p className="text-xs text-slate-500">
+                          {record.id ? "MR-" + String(record.id).slice(-6).toUpperCase() : ""}
+                        </p>
                       </div>
                     </div>
                   </td>

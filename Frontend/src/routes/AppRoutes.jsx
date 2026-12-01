@@ -17,8 +17,8 @@ import Billing from "../pages/Billing/Billing";
 
 // ===== Your pages (modules 8 to 14) =====
 import MedicalRecords from "../pages/MedicalRecords/MedicalRecords";
-// import AIDiagnosisSupport from "../pages/AIDiagnosisSupport/AIDiagnosisSupport";
-// import Messages from "../pages/Messages/Messages";
+import AIDiagnosis from "../pages/AIDiagnosis/AIDiagnosis";
+import Messages from "../pages/Messages/Messages";
 // import Tasks from "../pages/Tasks/Tasks";
 // import Analytics from "../pages/Analytics/Analytics";
 // import Inventory from "../pages/Inventory/Inventory";
@@ -63,8 +63,8 @@ export default function AppRoutes() {
 
         {/* ===== You (8 to 14) ===== */}
         <Route path="/medical-records" element={<MedicalRecords />} />
-        <Route path="/ai-diagnosis" element={<Placeholder title="AI Diagnosis Support" />} />
-        <Route path="/messages" element={<Placeholder title="Messages" />} />
+        <Route path="/ai-diagnosis" element={<AIDiagnosis />} />
+        <Route path="/messages" element={<Messages />} />
         <Route path="/tasks" element={<Placeholder title="Tasks" />} />
         <Route path="/analytics" element={<Placeholder title="Analytics" />} />
         <Route path="/inventory" element={<Placeholder title="Inventory" />} />
