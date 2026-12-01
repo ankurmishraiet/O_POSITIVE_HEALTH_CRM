@@ -19,10 +19,10 @@ import Billing from "../pages/Billing/Billing";
 import MedicalRecords from "../pages/MedicalRecords/MedicalRecords";
 import AIDiagnosis from "../pages/AIDiagnosis/AIDiagnosis";
 import Messages from "../pages/Messages/Messages";
-// import Tasks from "../pages/Tasks/Tasks";
-// import Analytics from "../pages/Analytics/Analytics";
-// import Inventory from "../pages/Inventory/Inventory";
-// import Settings from "../pages/Settings/Settings";
+import Tasks from "../pages/Tasks/Tasks";
+import Analytics from "../pages/Analytics/Analytics";
+import Inventory from "../pages/Inventory/Inventory";
+import Settings from "../pages/Settings/Settings";
 
 // Temporary page for modules that are not built yet
 function Placeholder({ title }) {
@@ -65,11 +65,10 @@ export default function AppRoutes() {
         <Route path="/medical-records" element={<MedicalRecords />} />
         <Route path="/ai-diagnosis" element={<AIDiagnosis />} />
         <Route path="/messages" element={<Messages />} />
-        <Route path="/tasks" element={<Placeholder title="Tasks" />} />
-        <Route path="/analytics" element={<Placeholder title="Analytics" />} />
-        <Route path="/inventory" element={<Placeholder title="Inventory" />} />
-        <Route path="/settings" element={<Placeholder title="Settings" />} />
-
+<Route path="/tasks" element={<Tasks />} />
+       <Route path="/analytics" element={<Analytics />} />
+<Route path="/inventory" element={<Inventory />} />        
+<Route path="/settings" element={<Settings />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

@@ -1,0 +1,616 @@
+
+.settings-page {
+  padding: 28px 30px;
+  min-height: 100%;
+  background: #f8fafc;
+  color: #1e293b;
+  font-family: inherit;
+}
+
+/* Page Header */
+
+.settings-page-header {
+  margin-bottom: 25px;
+}
+
+.settings-page-header h1 {
+  font-size: 25px;
+  font-weight: 700;
+  margin: 0 0 7px;
+}
+
+.settings-page-header p {
+  font-size: 14px;
+  color: #64748b;
+  margin: 0;
+}
+
+/* Main Layout */
+
+.settings-layout {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+/* Settings Sidebar */
+
+.settings-sidebar {
+  background: white;
+  border: 1px solid #e8edf4;
+  border-radius: 12px;
+  padding: 18px 12px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+}
+
+.settings-sidebar h3 {
+  font-size: 13px;
+  color: #94a3b8;
+  font-weight: 600;
+  margin: 3px 10px 17px;
+}
+
+.settings-tab {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 13px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  margin-bottom: 5px;
+  transition: 0.2s ease;
+}
+
+.settings-tab svg {
+  flex-shrink: 0;
+}
+
+.settings-tab:hover {
+  background: #f1f5f9;
+  color: #2160ed;
+}
+
+.settings-tab.active {
+  background: #eaf1ff;
+  color: #2160ed;
+  font-weight: 600;
+}
+
+/* Content */
+
+.settings-content {
+  min-width: 0;
+  background: white;
+  border: 1px solid #e8edf4;
+  border-radius: 12px;
+  padding: 25px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+}
+
+.settings-section-heading {
+  margin-bottom: 23px;
+}
+
+.settings-section-heading h2 {
+  font-size: 17px;
+  font-weight: 650;
+  margin: 0 0 7px;
+}
+
+.settings-section-heading p {
+  font-size: 12px;
+  color: #94a3b8;
+  margin: 0;
+}
+
+.settings-divider {
+  height: 1px;
+  background: #edf0f5;
+  margin: 23px 0;
+}
+
+/* Hospital Logo */
+
+.settings-logo-section {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+}
+
+.hospital-logo {
+  width: 75px;
+  height: 75px;
+  background: #eaf1ff;
+  color: #2160ed;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.settings-logo-section h3,
+.settings-profile-info h3 {
+  font-size: 14px;
+  margin: 0 0 6px;
+}
+
+.settings-logo-section p,
+.settings-profile-info p {
+  font-size: 12px;
+  color: #94a3b8;
+  margin: 0 0 10px;
+}
+
+.settings-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #dce5f2;
+  color: #2160ed;
+  background: white;
+  border-radius: 7px;
+  padding: 8px 11px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-upload-btn:hover {
+  background: #eaf1ff;
+}
+
+/* Forms */
+
+.settings-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 19px 17px;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.settings-field.full {
+  grid-column: 1 / -1;
+}
+
+.settings-field label {
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.settings-field input,
+.settings-field select {
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  outline: none;
+  color: #334155;
+  font-size: 12px;
+  font-family: inherit;
+  transition: border-color 0.2s;
+}
+
+.settings-field input:focus,
+.settings-field select:focus {
+  border-color: #2160ed;
+}
+
+.settings-field input::placeholder {
+  color: #b0bac8;
+}
+
+.settings-field input[readonly] {
+  background: #f8fafc;
+  color: #94a3b8;
+}
+
+.settings-input-icon {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 42px;
+  padding: 0 11px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  color: #94a3b8;
+}
+
+.settings-input-icon:focus-within {
+  border-color: #2160ed;
+}
+
+.settings-input-icon input,
+.settings-input-icon select {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #334155;
+  font-size: 12px;
+  font-family: inherit;
+}
+
+.settings-input-icon input:focus,
+.settings-input-icon select:focus {
+  border: none;
+}
+
+/* Profile */
+
+.settings-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+}
+
+.settings-profile-avatar {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eaf1ff;
+  color: #2160ed;
+  font-size: 23px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.settings-profile-info {
+  min-width: 0;
+}
+
+/* Notifications */
+
+.settings-notification-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-notification-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 0;
+  border-bottom: 1px solid #edf0f5;
+}
+
+.settings-notification-item:first-child {
+  padding-top: 5px;
+}
+
+.settings-notification-item:last-child {
+  border-bottom: none;
+}
+
+.settings-notification-item h3 {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 5px;
+  color: #334155;
+}
+
+.settings-notification-item p {
+  font-size: 11px;
+  color: #94a3b8;
+  margin: 0;
+}
+
+/* Toggle Switch */
+
+.settings-switch {
+  position: relative;
+  display: inline-block;
+  width: 42px;
+  height: 23px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.settings-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.settings-switch-slider {
+  position: absolute;
+  inset: 0;
+  background: #cbd5e1;
+  border-radius: 30px;
+  transition: 0.25s;
+}
+
+.settings-switch-slider::before {
+  position: absolute;
+  content: "";
+  width: 17px;
+  height: 17px;
+  left: 3px;
+  top: 3px;
+  background: white;
+  border-radius: 50%;
+  transition: 0.25s;
+}
+
+.settings-switch input:checked + .settings-switch-slider {
+  background: #2160ed;
+}
+
+.settings-switch input:checked + .settings-switch-slider::before {
+  transform: translateX(19px);
+}
+
+/* Security */
+
+.settings-security-box {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  background: #f8fafc;
+  border: 1px solid #edf0f5;
+  padding: 15px;
+  border-radius: 9px;
+  margin-bottom: 22px;
+}
+
+.settings-security-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
+  background: #eaf1ff;
+  color: #2160ed;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.settings-security-box h3 {
+  font-size: 13px;
+  margin: 0 0 5px;
+}
+
+.settings-security-box p {
+  color: #94a3b8;
+  font-size: 11px;
+  margin: 0;
+}
+
+.settings-eye-btn {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* System */
+
+.settings-system-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #f8fafc;
+  border: 1px solid #edf0f5;
+  padding: 19px;
+  border-radius: 10px;
+  margin-bottom: 25px;
+}
+
+.settings-system-logo {
+  width: 58px;
+  height: 58px;
+  background: #eaf1ff;
+  color: #2160ed;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.settings-system-card h3 {
+  font-size: 15px;
+  margin: 0 0 6px;
+}
+
+.settings-system-card p {
+  font-size: 11px;
+  color: #94a3b8;
+  margin: 0 0 9px;
+}
+
+.settings-system-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #16a36a;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.settings-system-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 25px;
+}
+
+.settings-system-details > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 17px 0;
+  border-bottom: 1px solid #edf0f5;
+}
+
+.settings-system-details span {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.settings-system-details strong {
+  color: #334155;
+  font-size: 12px;
+  text-align: right;
+}
+
+.settings-system-details strong.system-active {
+  color: #16a36a;
+}
+
+/* Save Footer */
+
+.settings-save-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 15px;
+  border-top: 1px solid #edf0f5;
+  padding-top: 20px;
+  margin-top: 28px;
+}
+
+.settings-saved-message {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #16a36a;
+  font-size: 12px;
+}
+
+.settings-save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 17px;
+  border: none;
+  border-radius: 7px;
+  background: #2160ed;
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-save-btn:hover {
+  background: #164bc4;
+}
+
+/* Responsive */
+
+@media (max-width: 1000px) {
+  .settings-layout {
+    grid-template-columns: 190px minmax(0, 1fr);
+  }
+
+  .settings-content {
+    padding: 20px;
+  }
+
+  .settings-system-details {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 750px) {
+  .settings-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-sidebar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    overflow-x: auto;
+    padding: 10px;
+  }
+
+  .settings-sidebar h3 {
+    display: none;
+  }
+
+  .settings-tab {
+    width: auto;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 10px 12px;
+  }
+}
+
+@media (max-width: 550px) {
+  .settings-page {
+    padding: 18px 14px;
+  }
+
+  .settings-content {
+    padding: 17px;
+  }
+
+  .settings-form-grid {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .settings-field.full {
+    grid-column: auto;
+  }
+
+  .settings-notification-item {
+    gap: 12px;
+  }
+
+  .settings-notification-item p {
+    line-height: 1.5;
+  }
+
+  .settings-save-footer {
+    align-items: flex-end;
+    flex-direction: column;
+  }
+
+  .settings-save-btn {
+    width: 100%;
+  }
+
+  .settings-saved-message {
+    align-self: flex-start;
+  }
+
+  .settings-system-details > div {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .settings-system-details strong {
+    text-align: left;
+  }
+}
