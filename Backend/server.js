@@ -10,7 +10,6 @@ const { protect } = require("./middleware/authMiddleware");
 const { notFound, errorHandler } = require("./middleware/errorMiddleware");
 const crudRoutes = require("./routes/crudRoutes");
 
-const Prescription = require("./models/Prescription");
 const medicalRecordsRoutes = require("./routes/medicalRecordsRoutes");
 const aiDiagnosisRoutes = require("./routes/aiDiagnosisRoutes");
 const Message = require("./models/Message");
@@ -41,7 +40,7 @@ app.use("/api/ai", protect, require("./routes/aiRoutes"));
 app.use("/api/lab-reports", protect, require("./routes/labReportRoutes"));
 app.use("/api/treatment-plans", protect, require("./routes/treatmentPlanRoutes"));
 app.use("/api/invoices", protect, require("./routes/invoiceRoutes"));
-app.use("/api/prescriptions", protect, crudRoutes(Prescription, "patient"));
+app.use("/api/prescriptions", protect, require("./routes/prescriptionRoutes"));
 app.use("/api/medical-records", medicalRecordsRoutes);
 app.use("/api/ai-diagnosis", aiDiagnosisRoutes);
 app.use("/api/messages", protect, crudRoutes(Message));

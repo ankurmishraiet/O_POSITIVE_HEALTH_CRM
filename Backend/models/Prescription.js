@@ -2,11 +2,15 @@ const mongoose = require("mongoose");
 
 const prescriptionSchema = new mongoose.Schema(
   {
-    patient: { type: mongoose.Schema.Types.ObjectId, ref: "Patient", required: true },
-    medicine: { type: String, required: [true, "Medicine name is required"] },
-    dosage: { type: String, default: "" },
-    duration: { type: String, default: "" },
-    status: { type: String, enum: ["Pending", "Issued"], default: "Pending" },
+    patient: { type: mongoose.Schema.Types.ObjectId, ref: "Patient", required: [true, "Patient is required"] },
+    medicine: { type: String, required: [true, "Medicine name is required"], trim: true },
+    dosage: { type: String, default: "", trim: true },
+    duration: { type: String, default: "", trim: true },
+    status: {
+      type: String,
+      enum: { values: ["Pending", "Issued"], message: "Status must be Pending or Issued" },
+      default: "Pending",
+    },
   },
   { timestamps: true }
 );
