@@ -19,8 +19,7 @@ export default function WelcomeBanner() {
   const date = now.toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric", weekday: "long" });
 
   return (
-    <section className="flex flex-col items-center gap-4 rounded-xl border border-slate-200 bg-gradient-to-r from-blue-50 via-white to-blue-50 p-5 shadow-sm lg:flex-row">
-      {/* Greeting */}
+    <section className="flex flex-col items-center gap-4 rounded-xl border border-slate-200 bg-gradient-to-r from-blue-50 via-white to-blue-50 p-5 shadow-sm transition duration-300 hover:-translate-y-2 hover:border-blue-400 hover:shadow-xl lg:flex-row">
       <div className="flex-1">
         <h1 className="text-2xl font-semibold text-slate-900">{getGreeting()},</h1>
         <p className="text-2xl font-bold text-blue-600">{doctor.shortName}! 👋</p>

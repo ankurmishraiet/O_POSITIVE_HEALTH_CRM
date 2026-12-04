@@ -14,7 +14,7 @@ export default function AiInsight() {
   };
 
   return (
-    <div className="w-full rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:max-w-xs">
+    <div className="w-full rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-2 hover:scale-[1.02] hover:border-blue-400 hover:shadow-xl lg:max-w-xs">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-blue-600" />

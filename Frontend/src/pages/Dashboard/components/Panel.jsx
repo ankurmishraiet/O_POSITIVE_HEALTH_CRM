@@ -5,7 +5,9 @@ import { Link } from "react-router-dom";
 
 export default function Panel({ title, linkText, linkTo, className = "", children }) {
   return (
-    <section className={`rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition duration-200 hover:shadow-md ${className}`}>
+    <section
+      className={`rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-2 hover:scale-[1.02] hover:border-blue-400 hover:shadow-xl ${className}`}
+    >
       {title && (
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
