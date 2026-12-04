@@ -28,6 +28,7 @@ export default function AddAppointments({ appointment, onClose, onSaved }) {
     type: appointment?.type || "Consultation",
     status: appointment?.status || "Pending",
     queueStatus: appointment?.queueStatus || "Waiting",
+    waitMinutes: appointment?.waitMinutes ?? 0,
     notes: appointment?.notes || "",
   });
   const [patients, setPatients] = useState([]);
@@ -58,6 +59,7 @@ export default function AddAppointments({ appointment, onClose, onSaved }) {
     if (!form.patient) found.patient = "Select a patient";
     if (!form.date) found.date = "Date is required";
     if (!form.time) found.time = "Time is required";
+    if (Number(form.waitMinutes) < 0) found.waitMinutes = "Wait time cannot be negative";
     return found;
   };
 
@@ -68,13 +70,16 @@ export default function AddAppointments({ appointment, onClose, onSaved }) {
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
+    // The input gives text, the backend needs a number
+    const data = { ...form, waitMinutes: Number(form.waitMinutes) || 0 };
+
     setSaving(true);
     setServerError("");
     try {
       if (isEdit) {
-        await updateAppointment(appointment._id, form);
+        await updateAppointment(appointment._id, data);
       } else {
-        await createAppointment(form);
+        await createAppointment(data);
       }
       onSaved();
     } catch (error) {
@@ -136,15 +141,23 @@ export default function AddAppointments({ appointment, onClose, onSaved }) {
             </select>
           </Field>
 
-          <div className="sm:col-span-2">
-            <Field label="Queue status">
-              <select value={form.queueStatus} onChange={(e) => change("queueStatus", e.target.value)} className={INPUT_STYLE}>
-                {QUEUE_STATUSES.map((status) => (
-                  <option key={status} value={status}>{status}</option>
-                ))}
-              </select>
-            </Field>
-          </div>
+          <Field label="Queue status">
+            <select value={form.queueStatus} onChange={(e) => change("queueStatus", e.target.value)} className={INPUT_STYLE}>
+              {QUEUE_STATUSES.map((status) => (
+                <option key={status} value={status}>{status}</option>
+              ))}
+            </select>
+          </Field>
+
+          <Field label="Wait time (minutes)" error={errors.waitMinutes}>
+            <input
+              type="number"
+              min="0"
+              value={form.waitMinutes}
+              onChange={(e) => change("waitMinutes", e.target.value)}
+              className={INPUT_STYLE}
+            />
+          </Field>
 
           <div className="sm:col-span-2">
             <Field label="Notes">

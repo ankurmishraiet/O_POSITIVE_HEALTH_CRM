@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Search, CalendarPlus, CalendarX, AlertCircle } from "lucide-react";
 import AppointmentStats from "./components/AppointmentStats";
 import AppointmentFilters from "./components/AppointmentFilters";
@@ -17,7 +18,9 @@ const EMPTY_FILTERS = { search: "", status: "", type: "", date: "" };
 export default function Appointments() {
   const [appointments, setAppointments] = useState([]);
   const [stats, setStats] = useState(null);
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  // The Dashboard calendar opens this page with ?date=2026-12-04
+  const [searchParams] = useSearchParams();
+  const [filters, setFilters] = useState({ ...EMPTY_FILTERS, date: searchParams.get("date") || "" });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 

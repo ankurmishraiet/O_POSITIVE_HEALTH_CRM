@@ -15,3 +15,4 @@ export const getDashboardRisks = () => request("/dashboard/risk-alerts");
 export const getDashboardReminders = () => request("/dashboard/reminders");
 
 export const getDashboardNotifications = () => request("/notifications");
+export const getDashboardCalendar = (year, month) => request(`/dashboard/calendar?year=${year}&month=${month}`);

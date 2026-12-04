@@ -20,7 +20,7 @@ const appointmentSchema = new mongoose.Schema(
       enum: ["Waiting", "In Consultation", "Completed", "No Show"],
       default: "Waiting",
     },
-    waitMinutes: { type: Number, default: 0 },
+      waitMinutes: { type: Number, default: 0, min: [0, "Wait time cannot be negative"] },
     notes: { type: String, default: "", trim: true },
   },
   { timestamps: true }
