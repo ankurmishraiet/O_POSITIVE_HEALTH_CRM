@@ -47,6 +47,7 @@ app.use("/api/auth", require("./routes/authRoutes"));
 
 // Everything below needs a logged in doctor
 app.use("/api/dashboard", protect, require("./routes/dashboardRoutes"));
+app.use("/api/search", protect, require("./routes/searchRoutes"));
 app.use("/api/patients", protect, require("./routes/patientRoutes"));
 app.use("/api/appointments", protect, require("./routes/appointmentRoutes"));
 app.use("/api/ai", protect, require("./routes/aiRoutes"));
@@ -65,7 +66,7 @@ app.use("/api/tasks", protect, require("./routes/taskRoutes"));
 app.use("/api/ai-diagnosis", aiDiagnosisRoutes);
 app.use("/api/messages", messageRoutes);
 
-app.use("/api/notifications", protect, crudRoutes(Notification));
+app.use("/api/notifications", protect, require("./routes/notificationRoutes"));
 
 // Error handling (keep these at the end)
 app.use(notFound);
