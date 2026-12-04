@@ -99,13 +99,13 @@ const getUpcoming = asyncHandler(async (req, res) => {
 
 // GET /api/dashboard/recent-notes
 const getRecentNotes = asyncHandler(async (req, res) => {
-  const notes = await MedicalRecord.find().populate("patient", "name").sort({ createdAt: -1 }).limit(5);
+  const notes = await MedicalRecord.find({ notes: { $ne: "" } }).sort({ createdAt: -1 }).limit(5);
 
   res.json(
     notes.map((n) => ({
       _id: n._id,
-      patientName: n.patient ? n.patient.name : "Unknown",
-      note: n.note,
+      patientName: n.patientName,
+      note: n.notes,
       createdAt: n.createdAt,
     }))
   );

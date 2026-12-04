@@ -1,22 +1,22 @@
-// "Recent Patient Notes" list.
-
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { recentNotes } from "../data/dashboardData";
+import { timeAgo } from "../dashboardHelpers";
 import Panel from "./Panel";
 import Avatar from "./Avatar";
 
-export default function RecentPatientNotes() {
+export default function RecentPatientNotes({ items }) {
   return (
     <Panel title="Recent Patient Notes">
+      {items.length === 0 && <p className="py-6 text-center text-sm text-slate-500">No notes yet</p>}
+
       <ul className="space-y-3">
-        {recentNotes.map((item) => (
-          <li key={item.id} className="flex items-start gap-3">
-            <Avatar name={item.name} />
+        {items.map((item) => (
+          <li key={item._id} className="flex items-start gap-3">
+            <Avatar name={item.patientName} />
             <div className="min-w-0">
-              <p className="text-sm font-medium text-slate-900">{item.name}</p>
-              <p className="text-xs text-slate-600">{item.note}</p>
-              <p className="mt-0.5 text-[11px] text-slate-400">{item.time}</p>
+              <p className="text-sm font-medium text-slate-900">{item.patientName}</p>
+              <p className="line-clamp-2 text-xs text-slate-600">{item.note}</p>
+              <p className="mt-0.5 text-[11px] text-slate-400">{timeAgo(item.createdAt)}</p>
             </div>
           </li>
         ))}

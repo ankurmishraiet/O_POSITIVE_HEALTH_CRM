@@ -1,4 +1,3 @@
-
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 
@@ -29,8 +28,9 @@ export default function StatsCard({ label, value, change, linkText, to, icon, co
         <p className="text-xs leading-tight text-slate-500">{label}</p>
         <p className="text-2xl font-bold leading-tight text-slate-900">{value}</p>
 
-        {/* Shown only when "change" is given */}
-        {change && <p className="text-xs text-emerald-600">↑ {change}</p>}
+        {/* Green up arrow for a rise, red down arrow for a fall. Hidden when there is no change */}
+        {change > 0 && <p className="text-xs text-emerald-600">↑ {change}% from yesterday</p>}
+        {change < 0 && <p className="text-xs text-red-500">↓ {Math.abs(change)}% from yesterday</p>}
 
         {/* Shown only when "linkText" is given (Emergency Alerts card) */}
         {linkText && (
