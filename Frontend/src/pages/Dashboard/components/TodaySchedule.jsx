@@ -11,17 +11,22 @@ export default function TodaySchedule({ appointments }) {
     <Panel title="Today's Schedule">
       {appointments.length === 0 && <p className="py-6 text-center text-sm text-slate-500">No appointments today</p>}
 
-      <ul className="space-y-3">
+      <ul className="space-y-2">
         {appointments.map((item) => (
-          <li key={item._id} className="flex items-center justify-between gap-2 border-l-2 border-blue-500 pl-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="w-[4.25rem] shrink-0 whitespace-nowrap text-xs font-medium text-slate-500">{formatTime(item.time)}</span>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-slate-900">{item.patientName}</p>
-                <p className="text-xs text-slate-500">{item.type}</p>
+          <li key={item._id}>
+            <Link
+              to="/appointments"
+              className="flex items-center justify-between gap-2 rounded-lg border-l-2 border-blue-500 py-1.5 pl-3 pr-2 transition hover:bg-blue-50"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="w-[4.25rem] shrink-0 whitespace-nowrap text-xs font-medium text-slate-500">{formatTime(item.time)}</span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-slate-900">{item.patientName}</p>
+                  <p className="text-xs text-slate-500">{item.type}</p>
+                </div>
               </div>
-            </div>
-            <StatusBadge status={item.status} />
+              <StatusBadge status={item.status} />
+            </Link>
           </li>
         ))}
       </ul>
