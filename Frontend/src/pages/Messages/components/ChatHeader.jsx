@@ -1,8 +1,8 @@
-
 import React, { useEffect, useState } from "react";
 import {
   Phone,
   Video,
+  MessageCircle,
   MoreVertical,
   UserRound,
   ChevronDown,
@@ -16,11 +16,25 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
+// WhatsApp needs digits only, with the country code.
+// A plain 10 digit number is treated as an Indian number (+91).
+const whatsappNumber = (phone = "") => {
+  const digits = phone.replace(/\D/g, "");
+  return digits.length === 10 ? "91" + digits : digits;
+};
+
+// A new random room for every call, so nobody can guess the link
+const makeRoomLink = () => {
+  const random = crypto.randomUUID().slice(0, 12);
+  return "https://meet.jit.si/medicore-" + random;
+};
+
 const ChatHeader = ({ chat }) => {
   const [showMenu, setShowMenu] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [notice, setNotice] = useState("");
+  const [videoLink, setVideoLink] = useState("");
 
   useEffect(() => {
     if (!notice) return;
@@ -41,10 +55,54 @@ const ChatHeader = ({ chat }) => {
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, []);
 
+  // A new patient means a new video room
+  useEffect(() => {
+    setVideoLink("");
+  }, [chat?.id]);
+
   if (!chat) return null;
 
   const handleAction = (action) => {
     setNotice(action);
+    setShowMenu(false);
+  };
+
+  // Opens the phone dialer with the patient's number
+  const handleVoiceCall = () => {
+    if (!chat.phone) {
+      handleAction("No phone number saved for this patient.");
+      return;
+    }
+    window.location.href = "tel:" + chat.phone;
+  };
+
+  // Opens a video room in a new tab and copies the link
+  const handleVideoCall = () => {
+    const link = videoLink || makeRoomLink();
+    setVideoLink(link);
+
+    window.open(link, "_blank", "noopener,noreferrer");
+    navigator.clipboard?.writeText(link);
+    handleAction("Video room opened. Link copied.");
+  };
+
+  // Sends the same room link to the patient on WhatsApp
+  const shareVideoOnWhatsApp = () => {
+    if (!chat.phone) {
+      handleAction("No phone number saved for this patient.");
+      return;
+    }
+
+    const link = videoLink || makeRoomLink();
+    setVideoLink(link);
+
+    const text = "Hello " + chat.name + ", please join your video consultation: " + link;
+
+    window.open(
+      "https://wa.me/" + whatsappNumber(chat.phone) + "?text=" + encodeURIComponent(text),
+      "_blank",
+      "noopener,noreferrer"
+    );
     setShowMenu(false);
   };
 
@@ -178,7 +236,7 @@ const ChatHeader = ({ chat }) => {
           position: absolute;
           top: 47px;
           right: 0;
-          width: 205px;
+          width: 235px;
           padding: 7px;
           background: #ffffff;
           border: 1px solid #e8edf3;
@@ -435,10 +493,7 @@ const ChatHeader = ({ chat }) => {
             }
           }}
         >
-          <div
-            className="chat-avatar"
-            style={{ background: chat.color }}
-          >
+          <div className="chat-avatar" style={{ background: chat.color }}>
             {chat.avatar}
             {chat.online && <span className="online-indicator online" />}
           </div>
@@ -463,7 +518,7 @@ const ChatHeader = ({ chat }) => {
             className="icon-btn"
             title="Voice call"
             aria-label="Voice call"
-            onClick={() => handleAction("Voice calling will be available soon.")}
+            onClick={handleVoiceCall}
           >
             <Phone size={18} />
           </button>
@@ -472,7 +527,7 @@ const ChatHeader = ({ chat }) => {
             className="icon-btn"
             title="Video call"
             aria-label="Video call"
-            onClick={() => handleAction("Video calling will be available soon.")}
+            onClick={handleVideoCall}
           >
             <Video size={18} />
           </button>
@@ -490,25 +545,27 @@ const ChatHeader = ({ chat }) => {
 
             {showMenu && (
               <div className="chat-dropdown">
-                <button onClick={() => {
-                  setShowProfile(true);
-                  setShowMenu(false);
-                }}>
+                <button
+                  onClick={() => {
+                    setShowProfile(true);
+                    setShowMenu(false);
+                  }}
+                >
                   <User size={16} />
                   View Profile
                 </button>
 
-                <button onClick={() =>
-                  handleAction("Medical records section selected.")
-                }>
+                <button onClick={() => handleAction("Medical records section selected.")}>
                   <FileText size={16} />
                   Medical Records
                 </button>
 
-                <button
-                  className="danger-option"
-                  onClick={toggleMute}
-                >
+                <button onClick={shareVideoOnWhatsApp}>
+                  <MessageCircle size={16} />
+                  Send Video Link on WhatsApp
+                </button>
+
+                <button className="danger-option" onClick={toggleMute}>
                   {isMuted ? <Bell size={16} /> : <BellOff size={16} />}
                   {isMuted ? "Unmute Notifications" : "Mute Notifications"}
                 </button>
@@ -528,10 +585,7 @@ const ChatHeader = ({ chat }) => {
 
       {/* Patient Profile */}
       {showProfile && (
-        <div
-          className="profile-overlay"
-          onClick={() => setShowProfile(false)}
-        >
+        <div className="profile-overlay" onClick={() => setShowProfile(false)}>
           <div
             className="profile-modal"
             role="dialog"
@@ -547,10 +601,7 @@ const ChatHeader = ({ chat }) => {
               <X size={18} />
             </button>
 
-            <div
-              className="profile-avatar"
-              style={{ background: chat.color }}
-            >
+            <div className="profile-avatar" style={{ background: chat.color }}>
               {chat.avatar}
             </div>
 
@@ -572,24 +623,34 @@ const ChatHeader = ({ chat }) => {
               <strong>{chat.role}</strong>
             </div>
 
+            {chat.phone && (
+              <div className="profile-detail">
+                <span>
+                  <Phone size={13} /> Phone
+                </span>
+                <strong>{chat.phone}</strong>
+              </div>
+            )}
+
             {chat.email && (
               <div className="profile-detail">
-                <span><Mail size={13} /> Email</span>
+                <span>
+                  <Mail size={13} /> Email
+                </span>
                 <strong>{chat.email}</strong>
               </div>
             )}
 
             {chat.appointmentDate && (
               <div className="profile-detail">
-                <span><CalendarDays size={13} /> Appointment</span>
+                <span>
+                  <CalendarDays size={13} /> Appointment
+                </span>
                 <strong>{chat.appointmentDate}</strong>
               </div>
             )}
 
-            <button
-              className="profile-done"
-              onClick={() => setShowProfile(false)}
-            >
+            <button className="profile-done" onClick={() => setShowProfile(false)}>
               Close Profile
             </button>
           </div>

@@ -9,8 +9,9 @@ const connectDB = require("./config/db");
 const { protect } = require("./middleware/authMiddleware");
 const { notFound, errorHandler } = require("./middleware/errorMiddleware");
 const crudRoutes = require("./routes/crudRoutes");
-
+const messageRoutes = require("./routes/messageRoutes");
 const medicalRecordsRoutes = require("./routes/medicalRecordsRoutes");
+
 const aiDiagnosisRoutes = require("./routes/aiDiagnosisRoutes");
 const Message = require("./models/Message");
 const Task = require("./models/Task");
@@ -20,7 +21,19 @@ const Notification = require("./models/Notification");
 const app = express();
 
 // Middlewares
-app.use(cors({ origin: process.env.FRONTEND_URL || "http://localhost:5173" }));
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  process.env.FRONTEND_URL
+].filter(Boolean);
+
+app.use(cors({
+  origin: allowedOrigins,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  optionsSuccessStatus: 204
+}));
+// app.use(cors({ origin: process.env.FRONTEND_URL || "http://localhost:5173" }));
 app.use(express.json());
 app.use(morgan("dev"));
 
@@ -41,11 +54,17 @@ app.use("/api/lab-reports", protect, require("./routes/labReportRoutes"));
 app.use("/api/treatment-plans", protect, require("./routes/treatmentPlanRoutes"));
 app.use("/api/invoices", protect, require("./routes/invoiceRoutes"));
 app.use("/api/prescriptions", protect, require("./routes/prescriptionRoutes"));
-app.use("/api/medical-records", medicalRecordsRoutes);
+
+// Medical Records, Inventory and Tasks use the shared request() on the frontend,
+// so they send the login token. That means they can be protected.
+app.use("/api/medical-records", protect, medicalRecordsRoutes);
+app.use("/api/inventory", protect, require("./routes/inventoryRoutes"));
+app.use("/api/tasks", protect, require("./routes/taskRoutes"));
+
+// TODO: add "protect" to these two once their frontend services use request()
 app.use("/api/ai-diagnosis", aiDiagnosisRoutes);
-app.use("/api/messages", protect, crudRoutes(Message));
-app.use("/api/tasks", protect, crudRoutes(Task));
-app.use("/api/inventory", protect, crudRoutes(InventoryItem));
+app.use("/api/messages", messageRoutes);
+
 app.use("/api/notifications", protect, crudRoutes(Notification));
 
 // Error handling (keep these at the end)
@@ -54,6 +73,16 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
-connectDB().then(() => {
-  app.listen(PORT, () => console.log("Server running on port " + PORT));
-});
+// connectDB().then(() => {
+//   app.listen(PORT, () => console.log("Server running on port " + PORT));
+// });
+
+connectDB()
+  .then(() => {
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  })
+  .catch((error) => {
+    console.error("Backend startup failed:", error);
+  });

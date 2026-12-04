@@ -1,271 +1,270 @@
-
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { messageService } from "../../services/messageService";
 
 import ConversationList from "./components/ConversationList";
 import ChatWindow from "./components/ChatWindow";
 
 import "./Messages.css";
 
-const initialChats = [
-  {
-    id: 1,
-    name: "Aarav Sharma",
-    role: "Patient",
-    avatar: "AS",
-    color: "#dbeafe",
-    online: true,
-    unread: 2,
-    time: "10:45 AM",
-    lastMessage: "Doctor, my reports are ready.",
-    messages: [
-      {
-        id: 1,
-        text: "Hello Doctor!",
-        time: "10:30 AM",
-        sender: "them",
-      },
-      {
-        id: 2,
-        text: "I wanted to discuss my recent blood test reports.",
-        time: "10:32 AM",
-        sender: "them",
-      },
-      {
-        id: 3,
-        text: "Sure, please share your reports.",
-        time: "10:40 AM",
-        sender: "me",
-      },
-      {
-        id: 4,
-        text: "Doctor, my reports are ready.",
-        time: "10:45 AM",
-        sender: "them",
-      },
-    ],
-  },
-  {
-    id: 2,
-    name: "Priya Verma",
-    role: "Patient",
-    avatar: "PV",
-    color: "#fce7f3",
-    online: true,
-    unread: 0,
-    time: "09:30 AM",
-    lastMessage: "Thank you for your guidance.",
-    messages: [
-      {
-        id: 1,
-        text: "Good morning Doctor.",
-        time: "09:15 AM",
-        sender: "them",
-      },
-      {
-        id: 2,
-        text: "Good morning Priya. How are you feeling?",
-        time: "09:20 AM",
-        sender: "me",
-      },
-      {
-        id: 3,
-        text: "Thank you for your guidance.",
-        time: "09:30 AM",
-        sender: "them",
-      },
-    ],
-  },
-  {
-    id: 3,
-    name: "Rahul Mehta",
-    role: "Patient",
-    avatar: "RM",
-    color: "#dcfce7",
+const COLORS = ["#dbeafe", "#fce7f3", "#dcfce7", "#fef3c7", "#ede9fe"];
+
+// Same name always gets the same avatar colour
+function colorFor(name = "") {
+  let sum = 0;
+  for (const letter of name) sum += letter.charCodeAt(0);
+  return COLORS[sum % COLORS.length];
+}
+
+function initials(name = "") {
+  return name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+}
+
+function clock(iso) {
+  return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+// Sidebar time: clock for today, "Yesterday", otherwise the date
+function sidebarTime(iso) {
+  if (!iso) return "";
+  const date = new Date(iso);
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+
+  if (date.toDateString() === today.toDateString()) return clock(iso);
+  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return date.toLocaleDateString([], { day: "numeric", month: "short" });
+}
+
+// WhatsApp needs digits only, with the country code.
+// A plain 10 digit number is treated as an Indian number (+91).
+function whatsappNumber(phone = "") {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length === 10) return "91" + digits;
+  return digits;
+}
+
+// Server conversation -> shape your components already expect
+function toChat(c) {
+  return {
+    id: c.id,
+    userId: c.userId,
+    name: c.name,
+    email: c.email,
+    phone: c.phone,
+    role: c.role || "Patient",
+    avatar: initials(c.name),
+    color: colorFor(c.name),
     online: false,
-    unread: 0,
-    time: "Yesterday",
-    lastMessage: "Appointment confirmed.",
-    messages: [
-      {
-        id: 1,
-        text: "Is my appointment confirmed?",
-        time: "Yesterday",
-        sender: "them",
-      },
-      {
-        id: 2,
-        text: "Yes, your appointment is confirmed.",
-        time: "Yesterday",
-        sender: "me",
-      },
-    ],
-  },
-];
+    unread: c.unread,
+    time: sidebarTime(c.lastMessageAt),
+    lastMessage: c.lastMessage ? (c.lastMessageMine ? "You: " : "") + c.lastMessage : "",
+  };
+}
+
+function toMessage(m) {
+  return {
+    id: m.id,
+    text: m.text,
+    sender: m.mine ? "me" : "them",
+    status: m.readAt ? "read" : "sent",
+    createdAt: m.createdAt,
+    time: clock(m.createdAt),
+  };
+}
 
 const Messages = () => {
-  const [chats, setChats] = useState(initialChats);
-
-  const [activeChatId, setActiveChatId] = useState(1);
-
+  const [chats, setChats] = useState([]);
+  const [messages, setMessages] = useState([]);
+  const [activeChatId, setActiveChatId] = useState(null);
   const [search, setSearch] = useState("");
-
   const [message, setMessage] = useState("");
 
-  // New Conversation Modal States
+  // When on, every sent message also opens WhatsApp with the text ready to send
+  const [alsoWhatsApp, setAlsoWhatsApp] = useState(false);
+
+  // New Conversation Modal
   const [showNewMessage, setShowNewMessage] = useState(false);
-
   const [newPatientName, setNewPatientName] = useState("");
+  const [newError, setNewError] = useState("");
 
-  // Active Conversation
-  const activeChat = chats.find(
-    (chat) => chat.id === activeChatId
-  );
+  // Load the sidebar list
+  const loadChats = useCallback(async () => {
+    try {
+      const data = await messageService.getConversations();
+      setChats(data.conversations.map(toChat));
+    } catch (error) {
+      console.log(error.message);
+    }
+  }, []);
 
-  // Search Conversations
-  const filteredChats = useMemo(() => {
-    return chats.filter((chat) =>
-      chat.name.toLowerCase().includes(search.toLowerCase())
-    );
-  }, [chats, search]);
+  // Load messages of the open chat.
+  // State changes only when something is actually new, so the
+  // chat does not jump to the bottom every 5 seconds.
+  const loadMessages = useCallback(async (id) => {
+    try {
+      const data = await messageService.getMessages(id);
+      const fresh = data.messages.map(toMessage);
 
-  // Select Conversation
+      setMessages((prev) => {
+        const last = prev[prev.length - 1];
+        const newLast = fresh[fresh.length - 1];
+
+        if (
+          prev.length === fresh.length &&
+          last?.id === newLast?.id &&
+          last?.status === newLast?.status
+        ) {
+          return prev;
+        }
+        return fresh;
+      });
+    } catch (error) {
+      console.log(error.message);
+    }
+  }, []);
+
+  // First load, then refresh the list every 5 seconds
+  useEffect(() => {
+    loadChats();
+    const timer = setInterval(loadChats, 5000);
+    return () => clearInterval(timer);
+  }, [loadChats]);
+
+  // When a chat is opened, load it and keep refreshing every 5 seconds
+  useEffect(() => {
+    if (!activeChatId) {
+      setMessages([]);
+      return;
+    }
+    loadMessages(activeChatId);
+    const timer = setInterval(() => loadMessages(activeChatId), 5000);
+    return () => clearInterval(timer);
+  }, [activeChatId, loadMessages]);
+
+  // The chat shown on the right side
+  const baseChat = chats.find((chat) => chat.id === activeChatId);
+  const activeChat = baseChat ? { ...baseChat, messages: messages } : null;
+
+  // Select a conversation
   const selectChat = (id) => {
+    if (id !== activeChatId) setMessages([]);
     setActiveChatId(id);
-
-    setChats((prev) =>
-      prev.map((chat) =>
-        chat.id === id
-          ? { ...chat, unread: 0 }
-          : chat
-      )
-    );
+    setChats((prev) => prev.map((chat) => (chat.id === id ? { ...chat, unread: 0 } : chat)));
   };
 
-  // Send Message
-  const sendMessage = (e) => {
+  // Send a message: save it in the CRM, and optionally open WhatsApp
+  const sendMessage = async (e) => {
     e.preventDefault();
+    const text = message.trim();
+    if (!text || !activeChatId) return;
 
-    if (!message.trim() || !activeChat) return;
-
-    const newMessage = {
-      id: Date.now(),
-      text: message.trim(),
-      time: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-      sender: "me",
-      createdAt: new Date().toISOString(),
-    };
-
-    setChats((prev) =>
-      prev.map((chat) =>
-        chat.id === activeChatId
-          ? {
-              ...chat,
-              messages: [...chat.messages, newMessage],
-              lastMessage: newMessage.text,
-              time: newMessage.time,
-            }
-          : chat
-      )
-    );
-
-    setMessage("");
-  };
-
-  // Open New Conversation Modal
-  const openNewMessage = () => {
-    setNewPatientName("");
-    setShowNewMessage(true);
-  };
-
-  // Close New Conversation Modal
-  const closeNewMessage = () => {
-    setShowNewMessage(false);
-    setNewPatientName("");
-  };
-
-  // Create New Conversation
-  const createConversation = (e) => {
-    e.preventDefault();
-
-    const name = newPatientName.trim();
-
-    if (!name) return;
-
-    // Check whether patient already exists
-    const existingChat = chats.find(
-      (chat) =>
-        chat.name.toLowerCase() === name.toLowerCase()
-    );
-
-    if (existingChat) {
-      // Open existing conversation
-      selectChat(existingChat.id);
-    } else {
-      // Create new conversation
-      const newChat = {
-        id: Date.now(),
-        name: name,
-        role: "Patient",
-
-        avatar: name
-          .split(" ")
-          .map((word) => word[0])
-          .join("")
-          .slice(0, 2)
-          .toUpperCase(),
-
-        color: "#dbeafe",
-        online: false,
-        unread: 0,
-        time: "Just now",
-        lastMessage: "Start a conversation",
-        messages: [],
-      };
-
-      setChats((prev) => [newChat, ...prev]);
-
-      setActiveChatId(newChat.id);
+    if (alsoWhatsApp) {
+      const number = whatsappNumber(baseChat?.phone);
+      if (!number) {
+        alert("This patient has no phone number saved, so WhatsApp cannot be opened.");
+        return;
+      }
+      // Must open here, before any await, or the browser blocks the new tab
+      window.open(
+        "https://wa.me/" + number + "?text=" + encodeURIComponent(text),
+        "_blank",
+        "noopener,noreferrer"
+      );
     }
 
     setMessage("");
+    try {
+      const data = await messageService.sendMessage(activeChatId, text);
+      setMessages((prev) => [...prev, toMessage(data.message)]);
+      loadChats();
+    } catch (error) {
+      setMessage(text);
+      alert(error.message);
+    }
+  };
+
+  const openNewMessage = () => {
     setNewPatientName("");
+    setNewError("");
+    setShowNewMessage(true);
+  };
+
+  const closeNewMessage = () => {
     setShowNewMessage(false);
+    setNewPatientName("");
+    setNewError("");
+  };
+
+  // Find the patient by name, then open (or create) the chat with them
+  const createConversation = async (e) => {
+    e.preventDefault();
+    const name = newPatientName.trim();
+    if (!name) return;
+
+    try {
+      const found = await messageService.searchContacts(name);
+      if (found.contacts.length === 0) {
+        setNewError("No patient found with that name.");
+        return;
+      }
+
+      // Prefer an exact name match, otherwise take the first result
+      const person =
+        found.contacts.find((c) => c.name.toLowerCase() === name.toLowerCase()) ||
+        found.contacts[0];
+
+      const data = await messageService.startConversation(person._id);
+      const chat = toChat(data.conversation);
+
+      setChats((prev) => (prev.some((c) => c.id === chat.id) ? prev : [chat, ...prev]));
+      setMessages([]);
+      setActiveChatId(chat.id);
+      closeNewMessage();
+    } catch (error) {
+      setNewError(error.message);
+    }
   };
 
   return (
-    <div
-      className="messages-page"
-      style={{
-        position: "relative",
-      }}
-    >
-
+    <div className="messages-page" style={{ position: "relative" }}>
       {/* Page Heading */}
       <div className="messages-heading">
-
         <div>
           <h1>Messages</h1>
-
-          <p>
-            Communicate with your patients and healthcare team.
-          </p>
+          <p>Communicate with your patients and healthcare team.</p>
         </div>
 
-        <button className="new-message-btn">
-          + New Message
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+          <label
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "7px",
+              fontSize: "12px",
+              color: "#64748b",
+              cursor: "pointer",
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={alsoWhatsApp}
+              onChange={(e) => setAlsoWhatsApp(e.target.checked)}
+            />
+            Also send on WhatsApp
+          </label>
 
+          <button className="new-message-btn" onClick={openNewMessage}>
+            + New Message
+          </button>
+        </div>
       </div>
 
       {/* Main Messages Container */}
       <div className="messages-container">
-
         {/* Left Conversation Sidebar */}
         <ConversationList
-          chats={filteredChats}
+          chats={chats}
           activeChatId={activeChatId}
           search={search}
           setSearch={setSearch}
@@ -280,12 +279,10 @@ const Messages = () => {
           setMessage={setMessage}
           onSend={sendMessage}
         />
-
       </div>
 
       {/* NEW CONVERSATION MODAL */}
       {showNewMessage && (
-
         <div
           onClick={closeNewMessage}
           style={{
@@ -300,7 +297,6 @@ const Messages = () => {
             padding: "20px",
           }}
         >
-
           {/* Modal Content */}
           <div
             onClick={(e) => e.stopPropagation()}
@@ -314,7 +310,6 @@ const Messages = () => {
               boxSizing: "border-box",
             }}
           >
-
             {/* Modal Header */}
             <div
               style={{
@@ -324,9 +319,7 @@ const Messages = () => {
                 marginBottom: "25px",
               }}
             >
-
               <div>
-
                 <h2
                   style={{
                     margin: 0,
@@ -347,7 +340,6 @@ const Messages = () => {
                 >
                   Start a conversation with a patient.
                 </p>
-
               </div>
 
               {/* Close Button */}
@@ -367,12 +359,10 @@ const Messages = () => {
               >
                 ×
               </button>
-
             </div>
 
             {/* New Conversation Form */}
             <form onSubmit={createConversation}>
-
               <label
                 style={{
                   display: "block",
@@ -389,9 +379,10 @@ const Messages = () => {
                 type="text"
                 placeholder="Enter patient name..."
                 value={newPatientName}
-                onChange={(e) =>
-                  setNewPatientName(e.target.value)
-                }
+                onChange={(e) => {
+                  setNewPatientName(e.target.value);
+                  setNewError("");
+                }}
                 autoFocus
                 required
                 style={{
@@ -406,6 +397,12 @@ const Messages = () => {
                 }}
               />
 
+              {newError && (
+                <p style={{ margin: "8px 0 0", fontSize: "12px", color: "#e11d48" }}>
+                  {newError}
+                </p>
+              )}
+
               {/* Modal Actions */}
               <div
                 style={{
@@ -415,7 +412,6 @@ const Messages = () => {
                   marginTop: "25px",
                 }}
               >
-
                 {/* Cancel */}
                 <button
                   type="button"
@@ -450,17 +446,11 @@ const Messages = () => {
                 >
                   Start Conversation
                 </button>
-
               </div>
-
             </form>
-
           </div>
-
         </div>
-
       )}
-
     </div>
   );
 };
