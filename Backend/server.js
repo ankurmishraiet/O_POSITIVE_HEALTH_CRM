@@ -13,10 +13,7 @@ const messageRoutes = require("./routes/messageRoutes");
 const medicalRecordsRoutes = require("./routes/medicalRecordsRoutes");
 
 const aiDiagnosisRoutes = require("./routes/aiDiagnosisRoutes");
-const Message = require("./models/Message");
-const Task = require("./models/Task");
-const InventoryItem = require("./models/InventoryItem");
-const Notification = require("./models/Notification");
+
 
 const app = express();
 
@@ -51,6 +48,7 @@ app.use("/api/search", protect, require("./routes/searchRoutes"));
 app.use("/api/patients", protect, require("./routes/patientRoutes"));
 app.use("/api/appointments", protect, require("./routes/appointmentRoutes"));
 app.use("/api/ai", protect, require("./routes/aiRoutes"));
+app.use("/api/analytics", protect, require("./routes/analyticsRoutes")); 
 app.use("/api/lab-reports", protect, require("./routes/labReportRoutes"));
 app.use("/api/treatment-plans", protect, require("./routes/treatmentPlanRoutes"));
 app.use("/api/invoices", protect, require("./routes/invoiceRoutes"));
