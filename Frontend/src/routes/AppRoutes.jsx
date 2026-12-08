@@ -24,6 +24,12 @@ import Analytics from "../pages/Analytics/Analytics";
 import Inventory from "../pages/Inventory/Inventory";
 import Settings from "../pages/Settings/Settings";
 
+// ===== CRM =====
+import Leads from "../pages/Leads/Leads";
+import FollowUps from "../pages/FollowUps/FollowUps";
+import Reminders from "../pages/Reminders/Reminders";
+import CrmReports from "../pages/CrmReports/CrmReports";
+
 // Temporary page for modules that are not built yet
 function Placeholder({ title }) {
   return (
@@ -69,6 +75,12 @@ export default function AppRoutes() {
        <Route path="/analytics" element={<Analytics />} />
 <Route path="/inventory" element={<Inventory />} />        
 <Route path="/settings" element={<Settings />} />
+
+        {/* ===== CRM ===== */}
+        <Route path="/leads" element={<Leads />} />
+        <Route path="/follow-ups" element={<FollowUps />} />
+        <Route path="/reminders" element={<Reminders />} />
+        <Route path="/crm-reports" element={<CrmReports />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

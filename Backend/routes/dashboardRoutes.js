@@ -8,6 +8,7 @@ const {
   getRiskAlerts,
   getReminders,
   getCalendar,
+  getCrmSummary,
 } = require("../controllers/dashboardController");
 
 const router = express.Router();
@@ -20,5 +21,6 @@ router.get("/recent-notes", getRecentNotes);
 router.get("/risk-alerts", getRiskAlerts);
 router.get("/reminders", getReminders);
 router.get("/calendar", getCalendar);
+router.get("/crm", getCrmSummary);
 
 module.exports = router;

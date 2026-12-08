@@ -4,6 +4,8 @@ const Prescription = require("../models/Prescription");
 const LabReport = require("../models/LabReport");
 const Invoice = require("../models/Invoice");
 const MedicalRecord = require("../models/MedicalRecord");
+const Lead = require("../models/Lead");
+const FollowUp = require("../models/FollowUp");
 const asyncHandler = require("../utils/asyncHandler");
 const { dayRange, previousDayRange, percentChange } = require("../utils/dateHelpers");
 
@@ -162,7 +164,42 @@ const getCalendar = asyncHandler(async (req, res) => {
   res.json({ year, month, days });
 });
 
+// GET /api/dashboard/crm  (CRM overview: leads, OPD, IPD, revenue, follow-ups, conversion)
+const getCrmSummary = asyncHandler(async (req, res) => {
+  const today = dayRange();
+  const sum = (Model, match, field) =>
+    Model.aggregate([{ $match: match }, { $group: { _id: null, total: { $sum: `$${field}` } } }]).then(
+      ([row]) => row?.total || 0
+    );
+
+  const [totalLeads, newToday, converted, opd, ipd, pendingFollowUps, missedFollowUps, expectedRevenue, collectedRevenue] =
+    await Promise.all([
+      Lead.countDocuments(),
+      Lead.countDocuments({ createdAt: { $gte: today.start, $lt: today.end } }),
+      Lead.countDocuments({ status: "Converted" }),
+      Lead.countDocuments({ stage: "OPD" }),
+      Lead.countDocuments({ stage: "IPD" }),
+      FollowUp.countDocuments({ status: "Pending" }),
+      FollowUp.countDocuments({ status: "Pending", dueDate: { $lt: today.start } }),
+      sum(Lead, { status: { $nin: ["Lost", "Not Interested"] } }, "expectedRevenue"),
+      sum(Invoice, { status: "Paid" }, "amount"),
+    ]);
+
+  res.json({
+    totalLeads,
+    newToday,
+    opd,
+    ipd,
+    pendingFollowUps,
+    missedFollowUps,
+    expectedRevenue,
+    collectedRevenue,
+    conversionRatio: totalLeads ? Math.round((converted / totalLeads) * 100) : 0,
+  });
+});
+
 module.exports = {
+  getCrmSummary,
   getSummary,
   getQueue,
   getSchedule,

@@ -1,3 +1,5 @@
+// const dns = require("dns");
+// dns.setServers(["8.8.8.8", "1.1.1.1"]);
 const express = require("express");
 const cors = require("cors");
 const morgan = require("morgan");
@@ -6,6 +8,7 @@ const dotenv = require("dotenv");
 dotenv.config();
 
 const connectDB = require("./config/db");
+const { startReminderScheduler } = require("./utils/reminderScheduler");
 const { protect } = require("./middleware/authMiddleware");
 const { notFound, errorHandler } = require("./middleware/errorMiddleware");
 const crudRoutes = require("./routes/crudRoutes");
@@ -31,7 +34,7 @@ app.use(cors({
   optionsSuccessStatus: 204
 }));
 // app.use(cors({ origin: process.env.FRONTEND_URL || "http://localhost:5173" }));
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 app.use(morgan("dev"));
 
 // Test route
@@ -65,6 +68,11 @@ app.use("/api/ai-diagnosis", aiDiagnosisRoutes);
 app.use("/api/messages", messageRoutes);
 
 app.use("/api/notifications", protect, require("./routes/notificationRoutes"));
+app.use("/api/leads", protect, require("./routes/leadRoutes"));
+app.use("/api/follow-ups", protect, require("./routes/followUpRoutes"));
+app.use("/api/reminders", protect, require("./routes/reminderRoutes"));
+app.use("/api/crm-ai", protect, require("./routes/crmAiRoutes"));
+app.use("/api/crm-reports", protect, require("./routes/crmReportRoutes"));
 
 // Error handling (keep these at the end)
 app.use(notFound);
@@ -81,6 +89,7 @@ connectDB()
     app.listen(PORT, "0.0.0.0", () => {
       console.log(`Server running on port ${PORT}`);
     });
+    startReminderScheduler();
   })
   .catch((error) => {
     console.error("Backend startup failed:", error);

@@ -14,6 +14,7 @@ import {
   getDashboardRisks,
   getDashboardReminders,
   getDashboardNotifications,
+  getDashboardCrm,
 } from "../../services/DashboardService";
 import WelcomeBanner from "./components/WelcomeBanner";
 import StatsCard from "./components/StatsCard";
@@ -28,10 +29,11 @@ import CalendarCard from "./components/CalendarCard";
 import TodaySchedule from "./components/TodaySchedule";
 import NotificationsCard from "./components/NotificationsCard";
 import AiAssistantChat from "./components/AiAssistantChat";
+import CrmOverview from "./components/CrmOverview";
 
 // Asks the backend for everything the Dashboard needs, all at the same time
 async function loadDashboard() {
-  const [summary, queue, schedule, upcoming, notes, risks, reminders, notifications] = await Promise.all([
+  const [summary, queue, schedule, upcoming, notes, risks, reminders, notifications, crm] = await Promise.all([
     getDashboardSummary(),
     getDashboardQueue(),
     getDashboardSchedule(),
@@ -40,9 +42,10 @@ async function loadDashboard() {
     getDashboardRisks(),
     getDashboardReminders(),
     getDashboardNotifications(),
+    getDashboardCrm(),
   ]);
 
-  return { summary, queue, schedule, upcoming, notes, risks, reminders, notifications };
+  return { summary, queue, schedule, upcoming, notes, risks, reminders, notifications, crm };
 }
 
 export default function Dashboard() {
@@ -113,6 +116,8 @@ export default function Dashboard() {
         <div className="min-w-0 space-y-5">
           {/* Greeting and AI assistant box */}
           <WelcomeBanner />
+
+          <CrmOverview crm={data.crm} />
 
           {/* 5 number cards */}
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-5">
