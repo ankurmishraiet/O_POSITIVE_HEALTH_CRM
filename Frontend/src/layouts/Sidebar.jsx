@@ -21,12 +21,20 @@ import {
   Settings,
   HeartPulse,
   LogOut,
+  Target,
+  PhoneCall,
+  BellRing,
+  FileBarChart,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { canAccess } from "../config/access";
 
 const MENU = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/leads", label: "Leads", icon: Target },
+  { to: "/follow-ups", label: "Follow-ups", icon: PhoneCall },
+  { to: "/reminders", label: "Reminders", icon: BellRing },
+  { to: "/crm-reports", label: "CRM Reports", icon: FileBarChart },
   { to: "/patients", label: "Patients", icon: Users },
   { to: "/appointments", label: "Appointments", icon: CalendarDays },
   { to: "/prescriptions", label: "Prescriptions", icon: Pill },

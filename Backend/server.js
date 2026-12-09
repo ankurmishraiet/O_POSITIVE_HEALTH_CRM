@@ -1,3 +1,5 @@
+// const dns = require("dns");
+// dns.setServers(["8.8.8.8", "1.1.1.1"]);
 const express = require("express");
 const cors = require("cors");
 const morgan = require("morgan");
@@ -22,15 +24,14 @@ const allowedOrigins = [
   process.env.FRONTEND_URL,
 ].filter(Boolean);
 
-app.use(
-  cors({
-    origin: allowedOrigins,
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
-    optionsSuccessStatus: 204,
-  })
-);
-app.use(express.json());
+app.use(cors({
+  origin: allowedOrigins,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  optionsSuccessStatus: 204
+}));
+// app.use(cors({ origin: process.env.FRONTEND_URL || "http://localhost:5173" }));
+app.use(express.json({ limit: "1mb" }));
 app.use(morgan("dev"));
 
 // Role groups (super_admin is always allowed by authorize)
@@ -52,6 +53,11 @@ app.use("/api/search", protect, require("./routes/searchRoutes"));
 app.use("/api/ai", protect, require("./routes/aiRoutes"));
 app.use("/api/tasks", protect, require("./routes/taskRoutes"));
 app.use("/api/notifications", protect, require("./routes/notificationRoutes"));
+app.use("/api/leads", protect, require("./routes/leadRoutes"));
+app.use("/api/follow-ups", protect, require("./routes/followUpRoutes"));
+app.use("/api/reminders", protect, require("./routes/reminderRoutes"));
+app.use("/api/crm-ai", protect, require("./routes/crmAiRoutes"));
+app.use("/api/crm-reports", protect, require("./routes/crmReportRoutes"));
 
 // Role restricted
 app.use("/api/patients", protect, authorize(...CLINICAL, "counsellor", "team_leader", "sales_manager"), require("./routes/patientRoutes"));
@@ -80,6 +86,7 @@ connectDB()
     app.listen(PORT, "0.0.0.0", () => {
       console.log(`Server running on port ${PORT}`);
     });
+    startReminderScheduler();
   })
   .catch((error) => {
     console.error("Backend startup failed:", error);

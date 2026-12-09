@@ -1,39 +1,43 @@
-// Small AI Assistant chat box. The replies are demo text for now.
-// Later, send the message to the backend (POST /api/ai/chat) and show the real reply.
-
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bot, Send } from "lucide-react";
-import { chatQuickActions, chatReplies } from "../data/dashboardData";
+import { askAssistant } from "../../../services/CrmAiService";
 import Panel from "./Panel";
 
+const QUICK_ACTIONS = ["Today's summary", "Hot leads", "Missed follow-ups", "Today's appointments"];
+const WELCOME = { id: 1, from: "bot", text: "Hello! Ask me about today's appointments, leads or follow-ups." };
+
 export default function AiAssistantChat() {
-  // All messages in the chat. The first one is the welcome message.
-  const [messages, setMessages] = useState([
-    { id: 1, from: "bot", text: "Hello Dr. Mehta! How can I assist you today?" },
-  ]);
-
-  // Text typed in the input box
+  const [messages, setMessages] = useState([WELCOME]);
   const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const listRef = useRef(null);
 
-  // Adds the doctor's message and the assistant's reply to the chat
-  const sendMessage = (message) => {
-    // Do nothing if the box is empty
-    if (message.trim() === "") return;
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
+  }, [messages]);
 
-    // Use a ready reply if we have one, otherwise a default reply
-    let reply = "I am a demo assistant for now. The real AI will be connected with the backend soon.";
-    if (chatReplies[message]) {
-      reply = chatReplies[message];
-    }
+  const addMessage = (from, body) => setMessages((list) => [...list, { id: list.length + 1, from, text: body }]);
 
-    const userMessage = { id: messages.length + 1, from: "user", text: message };
-    const botMessage = { id: messages.length + 2, from: "bot", text: reply };
+  const sendMessage = async (message) => {
+    const question = message.trim();
+    if (!question || sending) return;
 
-    setMessages([...messages, userMessage, botMessage]);
+    // Earlier messages give the AI context; the welcome text is skipped
+    const history = messages.slice(1).map(({ from, text: body }) => ({ from, text: body }));
+
+    addMessage("user", question);
     setText("");
+    setSending(true);
+    try {
+      const { reply } = await askAssistant(question, history);
+      addMessage("bot", reply);
+    } catch (e) {
+      addMessage("bot", e.message);
+    } finally {
+      setSending(false);
+    }
   };
 
-  // Runs when the doctor presses Enter or the send button
   const handleSubmit = (event) => {
     event.preventDefault();
     sendMessage(text);
@@ -41,7 +45,6 @@ export default function AiAssistantChat() {
 
   return (
     <Panel>
-      {/* Title */}
       <div className="mb-3 flex items-center gap-2">
         <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-blue-600">
           <Bot className="h-5 w-5" />
@@ -54,12 +57,11 @@ export default function AiAssistantChat() {
         </div>
       </div>
 
-      {/* Messages: doctor on the right (blue), assistant on the left (light blue) */}
-      <div className="max-h-56 space-y-2 overflow-y-auto">
+      <div ref={listRef} className="max-h-56 space-y-2 overflow-y-auto">
         {messages.map((message) => (
           <div key={message.id} className={`flex ${message.from === "user" ? "justify-end" : "justify-start"}`}>
             <p
-              className={`max-w-[85%] rounded-xl px-3 py-2 text-xs ${
+              className={`max-w-[85%] whitespace-pre-line rounded-xl px-3 py-2 text-xs ${
                 message.from === "user" ? "bg-blue-600 text-white" : "bg-blue-50 text-slate-700"
               }`}
             >
@@ -67,30 +69,31 @@ export default function AiAssistantChat() {
             </p>
           </div>
         ))}
+        {sending && <p className="w-fit animate-pulse rounded-xl bg-blue-50 px-3 py-2 text-xs text-slate-500">Thinking...</p>}
       </div>
 
-      {/* Quick buttons */}
       <div className="mt-3 flex flex-wrap gap-2">
-        {chatQuickActions.map((action) => (
+        {QUICK_ACTIONS.map((action) => (
           <button
             key={action}
             onClick={() => sendMessage(action)}
-            className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-600 hover:bg-blue-100"
+            disabled={sending}
+            className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-600 transition hover:bg-blue-600 hover:text-white disabled:opacity-60"
           >
             {action}
           </button>
         ))}
       </div>
 
-      {/* Input box */}
-      <form onSubmit={handleSubmit} className="mt-3 flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5">
+      <form onSubmit={handleSubmit} className="mt-3 flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 transition focus-within:border-blue-400">
         <input
           value={text}
           onChange={(event) => setText(event.target.value)}
           placeholder="Ask me anything..."
+          maxLength={1000}
           className="min-w-0 flex-1 text-xs placeholder:text-slate-400 focus:outline-none"
         />
-        <button type="submit" aria-label="Send message" className="text-blue-600 hover:text-blue-700">
+        <button type="submit" disabled={sending} aria-label="Send message" className="text-blue-600 hover:text-blue-700 disabled:opacity-50">
           <Send className="h-4 w-4" />
         </button>
       </form>
