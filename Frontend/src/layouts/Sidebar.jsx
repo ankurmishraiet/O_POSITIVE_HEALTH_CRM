@@ -1,8 +1,9 @@
 // src/layouts/Sidebar.jsx
 // Left menu. To add or rename a menu item, edit the MENU list below.
 // The "to" value must match a path in routes/AppRoutes.jsx.
+// Items are filtered by the logged-in user's role (see config/access.js).
 
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   Users,
@@ -19,7 +20,10 @@ import {
   Package,
   Settings,
   HeartPulse,
+  LogOut,
 } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { canAccess } from "../config/access";
 
 const MENU = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -39,6 +43,17 @@ const MENU = [
 ];
 
 export default function Sidebar() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  // Show only the pages this role is allowed to open
+  const visibleMenu = MENU.filter((item) => canAccess(user?.role, item.to));
+
+  const handleLogout = () => {
+    logout();
+    navigate("/login", { replace: true });
+  };
+
   return (
     <aside className="flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
       {/* Logo */}
@@ -54,7 +69,7 @@ export default function Sidebar() {
 
       {/* Menu */}
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
-        {MENU.map(({ to, label, icon: Icon }) => (
+        {visibleMenu.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
@@ -71,6 +86,21 @@ export default function Sidebar() {
           </NavLink>
         ))}
       </nav>
+
+      {/* Logged-in user + logout */}
+      <div className="border-t border-slate-200 p-3">
+        <p className="truncate px-3 text-sm font-medium text-slate-900">{user?.name}</p>
+        <p className="mb-2 px-3 text-xs capitalize text-slate-500">
+          {user?.role?.replace(/_/g, " ")}
+        </p>
+        <button
+          onClick={handleLogout}
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
+        >
+          <LogOut className="h-4 w-4" />
+          Logout
+        </button>
+      </div>
     </aside>
   );
 }

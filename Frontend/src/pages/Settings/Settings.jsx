@@ -1,8 +1,9 @@
-
 import React, { useState } from "react";
+import UsersManager from "./UserManager";
 import {
   Building2,
   UserRound,
+  UserCog,
   Bell,
   ShieldCheck,
   SlidersHorizontal,
@@ -20,17 +21,27 @@ import {
   EyeOff,
   CheckCircle2,
   Upload,
+  Loader2,
 } from "lucide-react";
 
+import { request } from "../../services/api";
+import { useAuth } from "../../context/AuthContext";
 import "./Settings.css";
 
 const Settings = () => {
-  const [activeTab, setActiveTab] = useState("General");
+  const { user, updateUser } = useAuth();
+
+  // A user with a temporary password lands directly on the Security tab
+  const [activeTab, setActiveTab] = useState(
+    user?.mustChangePassword ? "Security" : "General"
+  );
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState("");
 
   const [hospital, setHospital] = useState({
-    name: "MediCore General Hospital",
+    name: user?.hospital || "MediCore General Hospital",
     email: "contact@medicore.com",
     phone: "+91 9876543210",
     address: "Sector 62, Noida, Uttar Pradesh",
@@ -38,12 +49,23 @@ const Settings = () => {
     registration: "HOSP-2026-001",
   });
 
+  const roleLabel = (user?.role || "").replace(/_/g, " ");
+
   const [profile, setProfile] = useState({
-    name: "Admin User",
-    email: "admin@medicore.com",
-    phone: "+91 9876543210",
-    role: "Hospital Administrator",
+    name: user?.name || "",
+    email: user?.email || "",
+    phone: "",
+    role: roleLabel,
   });
+
+  const initials =
+    (profile.name || "U")
+      .split(" ")
+      .filter(Boolean)
+      .map((w) => w[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || "U";
 
   const [notifications, setNotifications] = useState({
     email: true,
@@ -73,58 +95,78 @@ const Settings = () => {
     confirm: "",
   });
 
+  const canManageUsers = ["super_admin", "hospital_owner", "hospital_admin"].includes(
+    user?.role
+  );
+
+  // A user with a temporary password can only use the Security tab
   const tabs = [
     { name: "General", icon: <Building2 size={18} /> },
     { name: "Profile", icon: <UserRound size={18} /> },
     { name: "Notifications", icon: <Bell size={18} /> },
     { name: "Security", icon: <ShieldCheck size={18} /> },
     { name: "Preferences", icon: <SlidersHorizontal size={18} /> },
+    ...(canManageUsers ? [{ name: "Users", icon: <UserCog size={18} /> }] : []),
     { name: "System", icon: <Monitor size={18} /> },
   ];
 
   const updateField = (setter, field, value) => {
-    setter(prev => ({
+    setter((prev) => ({
       ...prev,
       [field]: value,
     }));
-
     setSaved(false);
   };
 
-  const handleSave = (e) => {
+  const showSavedMessage = () => {
+    setSaved(true);
+    setTimeout(() => setSaved(false), 3000);
+  };
+
+  const handleSave = async (e) => {
     e.preventDefault();
+    setPasswordError("");
 
-    if (activeTab === "Security" && passwords.newPassword) {
+    // Password change is the only part that talks to the backend for now
+    if (
+      activeTab === "Security" &&
+      (passwords.current || passwords.newPassword || passwords.confirm)
+    ) {
+      if (!passwords.current) {
+        return setPasswordError("Please enter your current password.");
+      }
       if (passwords.newPassword.length < 8) {
-        alert("Password must contain at least 8 characters.");
-        return;
+        return setPasswordError("Password must contain at least 8 characters.");
       }
-
       if (passwords.newPassword !== passwords.confirm) {
-        alert("New password and confirm password do not match.");
-        return;
+        return setPasswordError("New password and confirm password do not match.");
       }
 
-      setPasswords({
-        current: "",
-        newPassword: "",
-        confirm: "",
-      });
+      setSaving(true);
+      try {
+        const data = await request("/auth/change-password", {
+          method: "PUT",
+          body: JSON.stringify({
+            currentPassword: passwords.current,
+            newPassword: passwords.newPassword,
+          }),
+        });
+
+        localStorage.setItem("token", data.token); // old token no longer works
+        updateUser({ mustChangePassword: false });
+        setPasswords({ current: "", newPassword: "", confirm: "" });
+      } catch (err) {
+        setSaving(false);
+        return setPasswordError(err.message);
+      }
+      setSaving(false);
     }
 
-    setSaved(true);
-
-    setTimeout(() => {
-      setSaved(false);
-    }, 3000);
+    showSavedMessage();
   };
 
   const handleNotification = (field) => {
-    updateField(
-      setNotifications,
-      field,
-      !notifications[field]
-    );
+    updateField(setNotifications, field, !notifications[field]);
   };
 
   const renderGeneral = () => (
@@ -152,12 +194,7 @@ const Settings = () => {
             Upload Logo
           </button>
 
-          <input
-            id="hospital-logo-input"
-            type="file"
-            accept="image/*"
-            hidden
-          />
+          <input id="hospital-logo-input" type="file" accept="image/*" hidden />
         </div>
       </div>
 
@@ -170,9 +207,7 @@ const Settings = () => {
             <Building2 size={17} />
             <input
               value={hospital.name}
-              onChange={e =>
-                updateField(setHospital, "name", e.target.value)
-              }
+              onChange={(e) => updateField(setHospital, "name", e.target.value)}
               placeholder="Enter hospital name"
             />
           </div>
@@ -185,9 +220,7 @@ const Settings = () => {
             <input
               type="email"
               value={hospital.email}
-              onChange={e =>
-                updateField(setHospital, "email", e.target.value)
-              }
+              onChange={(e) => updateField(setHospital, "email", e.target.value)}
             />
           </div>
         </div>
@@ -198,9 +231,7 @@ const Settings = () => {
             <Phone size={17} />
             <input
               value={hospital.phone}
-              onChange={e =>
-                updateField(setHospital, "phone", e.target.value)
-              }
+              onChange={(e) => updateField(setHospital, "phone", e.target.value)}
             />
           </div>
         </div>
@@ -211,9 +242,7 @@ const Settings = () => {
             <MapPin size={17} />
             <input
               value={hospital.address}
-              onChange={e =>
-                updateField(setHospital, "address", e.target.value)
-              }
+              onChange={(e) => updateField(setHospital, "address", e.target.value)}
             />
           </div>
         </div>
@@ -224,9 +253,7 @@ const Settings = () => {
             <Globe size={17} />
             <input
               value={hospital.website}
-              onChange={e =>
-                updateField(setHospital, "website", e.target.value)
-              }
+              onChange={(e) => updateField(setHospital, "website", e.target.value)}
             />
           </div>
         </div>
@@ -235,9 +262,7 @@ const Settings = () => {
           <label>Registration Number</label>
           <input
             value={hospital.registration}
-            onChange={e =>
-              updateField(setHospital, "registration", e.target.value)
-            }
+            onChange={(e) => updateField(setHospital, "registration", e.target.value)}
           />
         </div>
       </div>
@@ -248,15 +273,15 @@ const Settings = () => {
     <>
       <div className="settings-section-heading">
         <h2>Personal Information</h2>
-        <p>Manage your administrator profile and personal details.</p>
+        <p>Manage your profile and personal details.</p>
       </div>
 
       <div className="settings-profile-card">
-        <div className="settings-profile-avatar">AU</div>
+        <div className="settings-profile-avatar">{initials}</div>
 
         <div className="settings-profile-info">
           <h3>{profile.name}</h3>
-          <p>{profile.role}</p>
+          <p style={{ textTransform: "capitalize" }}>{profile.role}</p>
           <button
             type="button"
             className="settings-upload-btn"
@@ -265,12 +290,7 @@ const Settings = () => {
             <Camera size={15} />
             Change Photo
           </button>
-          <input
-            id="profile-image-input"
-            type="file"
-            accept="image/*"
-            hidden
-          />
+          <input id="profile-image-input" type="file" accept="image/*" hidden />
         </div>
       </div>
 
@@ -281,28 +301,24 @@ const Settings = () => {
           <label>Full Name</label>
           <input
             value={profile.name}
-            onChange={e =>
-              updateField(setProfile, "name", e.target.value)
-            }
+            onChange={(e) => updateField(setProfile, "name", e.target.value)}
           />
         </div>
 
         <div className="settings-field">
           <label>Designation</label>
-          <input value={profile.role} readOnly />
+          <input
+            value={profile.role}
+            readOnly
+            style={{ textTransform: "capitalize" }}
+          />
         </div>
 
         <div className="settings-field">
           <label>Email Address</label>
           <div className="settings-input-icon">
             <Mail size={17} />
-            <input
-              type="email"
-              value={profile.email}
-              onChange={e =>
-                updateField(setProfile, "email", e.target.value)
-              }
-            />
+            <input type="email" value={profile.email} readOnly />
           </div>
         </div>
 
@@ -312,9 +328,8 @@ const Settings = () => {
             <Phone size={17} />
             <input
               value={profile.phone}
-              onChange={e =>
-                updateField(setProfile, "phone", e.target.value)
-              }
+              placeholder="Enter phone number"
+              onChange={(e) => updateField(setProfile, "phone", e.target.value)}
             />
           </div>
         </div>
@@ -368,7 +383,7 @@ const Settings = () => {
       </div>
 
       <div className="settings-notification-list">
-        {notificationItems.map(item => (
+        {notificationItems.map((item) => (
           <div className="settings-notification-item" key={item.field}>
             <div>
               <h3>{item.title}</h3>
@@ -396,6 +411,15 @@ const Settings = () => {
         <p>Manage your account password and security preferences.</p>
       </div>
 
+      {user?.mustChangePassword && (
+        <p style={{ color: "#d97706", marginBottom: 12 }}>
+          You are using a temporary password. Please set a new one to continue.
+        </p>
+      )}
+      {passwordError && (
+        <p style={{ color: "#dc2626", marginBottom: 12 }}>{passwordError}</p>
+      )}
+
       <div className="settings-security-box">
         <div className="settings-security-icon">
           <Lock size={21} />
@@ -412,12 +436,10 @@ const Settings = () => {
           <label>Current Password</label>
           <input
             type="password"
+            autoComplete="current-password"
             value={passwords.current}
-            onChange={e =>
-              setPasswords(prev => ({
-                ...prev,
-                current: e.target.value,
-              }))
+            onChange={(e) =>
+              setPasswords((prev) => ({ ...prev, current: e.target.value }))
             }
             placeholder="Enter current password"
           />
@@ -428,14 +450,12 @@ const Settings = () => {
           <div className="settings-input-icon">
             <input
               type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
               value={passwords.newPassword}
-              onChange={e =>
-                setPasswords(prev => ({
-                  ...prev,
-                  newPassword: e.target.value,
-                }))
+              onChange={(e) =>
+                setPasswords((prev) => ({ ...prev, newPassword: e.target.value }))
               }
-              placeholder="Enter new password"
+              placeholder="Enter new password (min 8 characters)"
             />
             <button
               type="button"
@@ -450,13 +470,11 @@ const Settings = () => {
         <div className="settings-field">
           <label>Confirm New Password</label>
           <input
-            type="password"
+            type={showPassword ? "text" : "password"}
+            autoComplete="new-password"
             value={passwords.confirm}
-            onChange={e =>
-              setPasswords(prev => ({
-                ...prev,
-                confirm: e.target.value,
-              }))
+            onChange={(e) =>
+              setPasswords((prev) => ({ ...prev, confirm: e.target.value }))
             }
             placeholder="Confirm new password"
           />
@@ -482,11 +500,7 @@ const Settings = () => {
               type="checkbox"
               checked={security.twoFactor}
               onChange={() =>
-                updateField(
-                  setSecurity,
-                  "twoFactor",
-                  !security.twoFactor
-                )
+                updateField(setSecurity, "twoFactor", !security.twoFactor)
               }
             />
             <span className="settings-switch-slider" />
@@ -504,11 +518,7 @@ const Settings = () => {
               type="checkbox"
               checked={security.loginAlerts}
               onChange={() =>
-                updateField(
-                  setSecurity,
-                  "loginAlerts",
-                  !security.loginAlerts
-                )
+                updateField(setSecurity, "loginAlerts", !security.loginAlerts)
               }
             />
             <span className="settings-switch-slider" />
@@ -532,7 +542,7 @@ const Settings = () => {
             <Globe size={17} />
             <select
               value={preferences.language}
-              onChange={e =>
+              onChange={(e) =>
                 updateField(setPreferences, "language", e.target.value)
               }
             >
@@ -548,7 +558,7 @@ const Settings = () => {
             <Clock size={17} />
             <select
               value={preferences.timezone}
-              onChange={e =>
+              onChange={(e) =>
                 updateField(setPreferences, "timezone", e.target.value)
               }
             >
@@ -566,7 +576,7 @@ const Settings = () => {
             <CalendarDays size={17} />
             <select
               value={preferences.dateFormat}
-              onChange={e =>
+              onChange={(e) =>
                 updateField(setPreferences, "dateFormat", e.target.value)
               }
             >
@@ -583,7 +593,7 @@ const Settings = () => {
             <Monitor size={17} />
             <select
               value={preferences.theme}
-              onChange={e =>
+              onChange={(e) =>
                 updateField(setPreferences, "theme", e.target.value)
               }
             >
@@ -671,9 +681,11 @@ const Settings = () => {
     }
   };
 
+  // Tabs that have no "Save Changes" button
+  const hideSave = activeTab === "System" || activeTab === "Users";
+
   return (
     <div className="settings-page">
-
       {/* Page Header */}
       <div className="settings-page-header">
         <div>
@@ -684,23 +696,21 @@ const Settings = () => {
 
       {/* Settings Layout */}
       <div className="settings-layout">
-
         {/* Sidebar */}
         <aside className="settings-sidebar">
           <h3>Settings Menu</h3>
 
-          {tabs.map(tab => (
+          {tabs.map((tab) => (
             <button
               type="button"
               key={tab.name}
               className={
-                activeTab === tab.name
-                  ? "settings-tab active"
-                  : "settings-tab"
+                activeTab === tab.name ? "settings-tab active" : "settings-tab"
               }
               onClick={() => {
                 setActiveTab(tab.name);
                 setSaved(false);
+                setPasswordError("");
               }}
             >
               {tab.icon}
@@ -711,27 +721,38 @@ const Settings = () => {
 
         {/* Content */}
         <main className="settings-content">
+          {/* Users tab is outside the <form> so Enter never submits Settings */}
+          {activeTab === "Users" && canManageUsers ? (
+            <UsersManager />
+          ) : (
+            <form onSubmit={handleSave}>
+              {renderContent()}
 
-          <form onSubmit={handleSave}>
-            {renderContent()}
+              {!hideSave && (
+                <div className="settings-save-footer">
+                  {saved && (
+                    <span className="settings-saved-message">
+                      <CheckCircle2 size={16} />
+                      Changes saved successfully
+                    </span>
+                  )}
 
-            {activeTab !== "System" && (
-              <div className="settings-save-footer">
-                {saved && (
-                  <span className="settings-saved-message">
-                    <CheckCircle2 size={16} />
-                    Changes saved successfully
-                  </span>
-                )}
-
-                <button type="submit" className="settings-save-btn">
-                  <Save size={17} />
-                  Save Changes
-                </button>
-              </div>
-            )}
-          </form>
-
+                  <button
+                    type="submit"
+                    className="settings-save-btn"
+                    disabled={saving}
+                  >
+                    {saving ? (
+                      <Loader2 size={17} className="animate-spin" />
+                    ) : (
+                      <Save size={17} />
+                    )}
+                    {saving ? "Saving..." : "Save Changes"}
+                  </button>
+                </div>
+              )}
+            </form>
+          )}
         </main>
       </div>
     </div>

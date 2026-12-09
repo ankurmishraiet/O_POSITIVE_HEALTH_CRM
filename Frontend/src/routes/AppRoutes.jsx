@@ -1,12 +1,14 @@
 // src/routes/AppRoutes.jsx
-// Connects every URL to a page. All pages are shown inside MainLayout
-// (sidebar + header), which is built by your teammate.
+// Connects every URL to a page.
+// /login is public. Everything else needs a logged-in user, and is
+// shown inside MainLayout (sidebar + header), which is built by your teammate.
 
 import { Navigate, Route, Routes } from "react-router-dom";
+import ProtectedRoute from "../components/ProtectedRoute";
 import MainLayout from "../layouts/MainLayout";
+import Login from "../pages/login/Login"; // change to "../pages/Login/Login" if your Login lives in its own folder
 
 // ===== Teammate's pages (modules 1 to 7) =====
-// When a page is ready, un-comment its import and use it in the <Route> below.
 import Dashboard from "../pages/Dashboard/Dashboard";
 import Patients from "../pages/Patients/Patients";
 import Appointments from "../pages/Appointments/Appointments";
@@ -24,23 +26,13 @@ import Analytics from "../pages/Analytics/Analytics";
 import Inventory from "../pages/Inventory/Inventory";
 import Settings from "../pages/Settings/Settings";
 
-// Temporary page for modules that are not built yet
-function Placeholder({ title }) {
-  return (
-    <div className="flex min-h-full items-center justify-center bg-slate-50 p-6">
-      <div className="rounded-xl border border-slate-200 bg-white p-10 text-center shadow-sm">
-        <h1 className="text-lg font-semibold text-slate-900">{title}</h1>
-        <p className="mt-1 text-sm text-slate-500">This module is not built yet.</p>
-      </div>
-    </div>
-  );
-}
-
 function NotFound() {
   return (
     <div className="p-10 text-center">
       <h1 className="text-xl font-semibold text-slate-900">Page not found</h1>
-      <p className="mt-1 text-sm text-slate-500">Check the address or use the menu on the left.</p>
+      <p className="mt-1 text-sm text-slate-500">
+        Check the address or use the menu on the left.
+      </p>
     </div>
   );
 }
@@ -48,28 +40,34 @@ function NotFound() {
 export default function AppRoutes() {
   return (
     <Routes>
-      {/* Every route inside this one is shown inside MainLayout */}
-      <Route element={<MainLayout />}>
-        <Route index element={<Navigate to="/dashboard" replace />} />
+      {/* Public: anyone can open the login page */}
+      <Route path="/login" element={<Login />} />
 
-        {/* ===== Teammate (1 to 7) ===== */}
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/patients" element={<Patients />} />
-        <Route path="/appointments" element={<Appointments />} />
-        <Route path="/prescriptions" element={<Prescriptions />} />
-        <Route path="/lab-reports" element={<LabReports />} />
-        <Route path="/treatment-plans" element={<TreatmentPlans />} />
-        <Route path="/billing" element={<Billing />} />
+      {/* Everything below needs login (ProtectedRoute sends visitors to /login) */}
+      <Route element={<ProtectedRoute />}>
+        {/* Every route inside this one is shown inside MainLayout */}
+        <Route element={<MainLayout />}>
+          <Route index element={<Navigate to="/dashboard" replace />} />
 
-        {/* ===== You (8 to 14) ===== */}
-        <Route path="/medical-records" element={<MedicalRecords />} />
-        <Route path="/ai-diagnosis" element={<AIDiagnosis />} />
-        <Route path="/messages" element={<Messages />} />
-<Route path="/tasks" element={<Tasks />} />
-       <Route path="/analytics" element={<Analytics />} />
-<Route path="/inventory" element={<Inventory />} />        
-<Route path="/settings" element={<Settings />} />
-        <Route path="*" element={<NotFound />} />
+          {/* ===== Teammate (1 to 7) ===== */}
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/patients" element={<Patients />} />
+          <Route path="/appointments" element={<Appointments />} />
+          <Route path="/prescriptions" element={<Prescriptions />} />
+          <Route path="/lab-reports" element={<LabReports />} />
+          <Route path="/treatment-plans" element={<TreatmentPlans />} />
+          <Route path="/billing" element={<Billing />} />
+
+          {/* ===== You (8 to 14) ===== */}
+          <Route path="/medical-records" element={<MedicalRecords />} />
+          <Route path="/ai-diagnosis" element={<AIDiagnosis />} />
+          <Route path="/messages" element={<Messages />} />
+          <Route path="/tasks" element={<Tasks />} />
+          <Route path="/analytics" element={<Analytics />} />
+          <Route path="/inventory" element={<Inventory />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
       </Route>
     </Routes>
   );

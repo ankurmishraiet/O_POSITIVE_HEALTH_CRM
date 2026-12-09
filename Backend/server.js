@@ -6,14 +6,12 @@ const dotenv = require("dotenv");
 dotenv.config();
 
 const connectDB = require("./config/db");
-const { protect } = require("./middleware/authMiddleware");
+const { protect, authorize } = require("./middleware/authMiddleware");
 const { notFound, errorHandler } = require("./middleware/errorMiddleware");
 const crudRoutes = require("./routes/crudRoutes");
 const messageRoutes = require("./routes/messageRoutes");
 const medicalRecordsRoutes = require("./routes/medicalRecordsRoutes");
-
 const aiDiagnosisRoutes = require("./routes/aiDiagnosisRoutes");
-
 
 const app = express();
 
@@ -21,60 +19,61 @@ const app = express();
 const allowedOrigins = [
   "http://localhost:5173",
   "http://127.0.0.1:5173",
-  process.env.FRONTEND_URL
+  process.env.FRONTEND_URL,
 ].filter(Boolean);
 
-app.use(cors({
-  origin: allowedOrigins,
-  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"],
-  optionsSuccessStatus: 204
-}));
-// app.use(cors({ origin: process.env.FRONTEND_URL || "http://localhost:5173" }));
+app.use(
+  cors({
+    origin: allowedOrigins,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+    optionsSuccessStatus: 204,
+  })
+);
 app.use(express.json());
 app.use(morgan("dev"));
+
+// Role groups (super_admin is always allowed by authorize)
+const CLINICAL = ["hospital_owner", "hospital_admin", "branch_manager", "doctor", "receptionist"];
+const FINANCE = ["hospital_owner", "hospital_admin", "branch_manager", "accountant", "tpa_executive", "receptionist"];
+const MGMT = ["hospital_owner", "hospital_admin", "branch_manager", "sales_manager", "marketing_executive", "bd_executive"];
 
 // Test route
 app.get("/", (req, res) => {
   res.json({ message: "MediCore AI backend is running" });
 });
 
-// Login and register (public)
+// Login (public), register / change password / reset password (protected inside the routes)
 app.use("/api/auth", require("./routes/authRoutes"));
 
-// Everything below needs a logged in doctor
+// Open to every logged in user
 app.use("/api/dashboard", protect, require("./routes/dashboardRoutes"));
 app.use("/api/search", protect, require("./routes/searchRoutes"));
-app.use("/api/patients", protect, require("./routes/patientRoutes"));
-app.use("/api/appointments", protect, require("./routes/appointmentRoutes"));
 app.use("/api/ai", protect, require("./routes/aiRoutes"));
-app.use("/api/analytics", protect, require("./routes/analyticsRoutes")); 
-app.use("/api/lab-reports", protect, require("./routes/labReportRoutes"));
-app.use("/api/treatment-plans", protect, require("./routes/treatmentPlanRoutes"));
-app.use("/api/invoices", protect, require("./routes/invoiceRoutes"));
-app.use("/api/prescriptions", protect, require("./routes/prescriptionRoutes"));
-
-// Medical Records, Inventory and Tasks use the shared request() on the frontend,
-// so they send the login token. That means they can be protected.
-app.use("/api/medical-records", protect, medicalRecordsRoutes);
-app.use("/api/inventory", protect, require("./routes/inventoryRoutes"));
 app.use("/api/tasks", protect, require("./routes/taskRoutes"));
-
-// TODO: add "protect" to these two once their frontend services use request()
-app.use("/api/ai-diagnosis", aiDiagnosisRoutes);
-app.use("/api/messages", messageRoutes);
-
 app.use("/api/notifications", protect, require("./routes/notificationRoutes"));
+
+// Role restricted
+app.use("/api/patients", protect, authorize(...CLINICAL, "counsellor", "team_leader", "sales_manager"), require("./routes/patientRoutes"));
+app.use("/api/appointments", protect, authorize(...CLINICAL, "counsellor", "team_leader", "patient"), require("./routes/appointmentRoutes"));
+app.use("/api/prescriptions", protect, authorize(...CLINICAL, "patient"), require("./routes/prescriptionRoutes"));
+app.use("/api/lab-reports", protect, authorize(...CLINICAL, "patient"), require("./routes/labReportRoutes"));
+app.use("/api/treatment-plans", protect, authorize(...CLINICAL, "patient"), require("./routes/treatmentPlanRoutes"));
+app.use("/api/medical-records", protect, authorize(...CLINICAL, "patient"), medicalRecordsRoutes);
+app.use("/api/invoices", protect, authorize(...FINANCE, "patient"), require("./routes/invoiceRoutes"));
+app.use("/api/analytics", protect, authorize(...MGMT, "accountant"), require("./routes/analyticsRoutes"));
+app.use("/api/inventory", protect, authorize("hospital_owner", "hospital_admin", "branch_manager", "accountant"), require("./routes/inventoryRoutes"));
+
+// These two were unprotected before. They are protected now, so their frontend
+// service files must use request() from services/api.js (not plain fetch).
+app.use("/api/ai-diagnosis", protect, authorize("hospital_owner", "hospital_admin", "doctor"), aiDiagnosisRoutes);
+app.use("/api/messages", protect, messageRoutes);
 
 // Error handling (keep these at the end)
 app.use(notFound);
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
-
-// connectDB().then(() => {
-//   app.listen(PORT, () => console.log("Server running on port " + PORT));
-// });
 
 connectDB()
   .then(() => {
