@@ -1,10 +1,11 @@
 const Lead = require("../models/Lead");
 const User = require("../models/User");
+const { LEAD_ASSIGNEE_ROLES } = require("../config/leadOptions");
 
 const OPEN_STATUSES = ["New", "Contacted", "Interested"];
 
 const getAssignees = () =>
-  User.find({ isActive: { $ne: false } }).select("name email role").sort({ name: 1 });
+  User.find({ isActive: { $ne: false }, role: { $in: LEAD_ASSIGNEE_ROLES } }).select("name email role").sort({ name: 1 });
 
 // Round robin continues from the user who got the last round robin lead
 const roundRobin = async (users, count) => {

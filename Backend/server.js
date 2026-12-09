@@ -39,6 +39,7 @@ app.use(morgan("dev"));
 const CLINICAL = ["hospital_owner", "hospital_admin", "branch_manager", "doctor", "receptionist"];
 const FINANCE = ["hospital_owner", "hospital_admin", "branch_manager", "accountant", "tpa_executive", "receptionist"];
 const MGMT = ["hospital_owner", "hospital_admin", "branch_manager", "sales_manager", "marketing_executive", "bd_executive"];
+const CRM = ["hospital_owner", "hospital_admin", "branch_manager", "sales_manager", "team_leader", "counsellor", "receptionist", "marketing_executive", "bd_executive"];
 
 // Test route
 app.get("/", (req, res) => {
@@ -59,6 +60,9 @@ app.use("/api/follow-ups", protect, require("./routes/followUpRoutes"));
 app.use("/api/reminders", protect, require("./routes/reminderRoutes"));
 app.use("/api/crm-ai", protect, require("./routes/crmAiRoutes"));
 app.use("/api/crm-reports", protect, require("./routes/crmReportRoutes"));
+app.use("/api/estimates", protect, authorize(...CRM), require("./routes/estimateRoutes"));
+// Access is checked inside: open to all until a sales manager exists
+app.use("/api/team-performance", protect, require("./routes/teamPerformanceRoutes"));
 
 // Role restricted
 app.use("/api/patients", protect, authorize(...CLINICAL, "counsellor", "team_leader", "sales_manager"), require("./routes/patientRoutes"));

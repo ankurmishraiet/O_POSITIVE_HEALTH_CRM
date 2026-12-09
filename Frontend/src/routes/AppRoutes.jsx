@@ -31,6 +31,8 @@ import Leads from "../pages/Leads/Leads";
 import FollowUps from "../pages/FollowUps/FollowUps";
 import Reminders from "../pages/Reminders/Reminders";
 import CrmReports from "../pages/CrmReports/CrmReports";
+import Estimates from "../pages/Estimates/Estimates";
+import TeamPerformance from "../pages/TeamPerformance/TeamPerformance";
 
 function NotFound() {
   return (
@@ -78,6 +80,8 @@ export default function AppRoutes() {
           <Route path="/follow-ups" element={<FollowUps />} />
           <Route path="/reminders" element={<Reminders />} />
           <Route path="/crm-reports" element={<CrmReports />} />
+          <Route path="/estimates" element={<Estimates />} />
+          <Route path="/team-performance" element={<TeamPerformance />} />
 
           <Route path="*" element={<NotFound />} />
         </Route>

@@ -21,6 +21,6 @@ export const deleteLead = (id) => request("/leads/" + id, { method: "DELETE" });
 
 export const assignLeads = (data) => send("/leads/assign", "POST", data);
 
-export const convertLead = (id) => request(`/leads/${id}/convert`, { method: "POST" });
+export const convertLead = (id, data) => send(`/leads/${id}/convert`, "POST", data);
 
 export const importLeads = (data) => send("/leads/import", "POST", data);

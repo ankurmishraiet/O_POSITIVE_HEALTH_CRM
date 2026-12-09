@@ -25,16 +25,21 @@ import {
   PhoneCall,
   BellRing,
   FileBarChart,
+  FileText,
+  Trophy,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { canAccess } from "../config/access";
+import useTeamAccess from "../pages/TeamPerformance/useTeamAccess";
 
 const MENU = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/leads", label: "Leads", icon: Target },
   { to: "/follow-ups", label: "Follow-ups", icon: PhoneCall },
   { to: "/reminders", label: "Reminders", icon: BellRing },
+  { to: "/estimates", label: "Estimates", icon: FileText },
   { to: "/crm-reports", label: "CRM Reports", icon: FileBarChart },
+  { to: "/team-performance", label: "Team Performance", icon: Trophy },
   { to: "/patients", label: "Patients", icon: Users },
   { to: "/appointments", label: "Appointments", icon: CalendarDays },
   { to: "/prescriptions", label: "Prescriptions", icon: Pill },
@@ -53,9 +58,12 @@ const MENU = [
 export default function Sidebar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const teamAccess = useTeamAccess(user);
 
   // Show only the pages this role is allowed to open
-  const visibleMenu = MENU.filter((item) => canAccess(user?.role, item.to));
+  const visibleMenu = MENU.filter((item) =>
+    item.to === "/team-performance" ? teamAccess.canView : canAccess(user?.role, item.to)
+  );
 
   const handleLogout = () => {
     logout();

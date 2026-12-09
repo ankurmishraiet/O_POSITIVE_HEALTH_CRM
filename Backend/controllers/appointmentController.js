@@ -125,4 +125,5 @@ module.exports = {
   createAppointment,
   updateAppointment,
   deleteAppointment,
+  isSlotTaken,
 };

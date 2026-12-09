@@ -35,6 +35,9 @@ export const MENU_ACCESS = {
   "/follow-ups": CRM,
   "/reminders": CRM,
   "/crm-reports": CRM_REPORTS,
+  "/estimates": CRM,
+  // Sidebar also asks the server: only managers once a sales manager exists
+  "/team-performance": "all",
 };
 
 export const canAccess = (role, path) => {

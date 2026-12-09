@@ -38,6 +38,7 @@ const leadSchema = new mongoose.Schema(
     assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     assignmentHistory: [assignmentSchema],
     patient: { type: mongoose.Schema.Types.ObjectId, ref: "Patient", default: null },
+    appointment: { type: mongoose.Schema.Types.ObjectId, ref: "Appointment", default: null },
     convertedAt: { type: Date, default: null },
   },
   { timestamps: true }

@@ -1,11 +1,15 @@
 const Lead = require("../models/Lead");
 const FollowUp = require("../models/FollowUp");
+const Estimate = require("../models/Estimate");
 const Patient = require("../models/Patient");
+const Appointment = require("../models/Appointment");
 const User = require("../models/User");
 const asyncHandler = require("../utils/asyncHandler");
 const { getAssignees, planAssignees, historyEntry } = require("../utils/leadAssigner");
 const { withScores } = require("../utils/leadScoring");
-const { LEAD_STATUSES, LEAD_SOURCES, LEAD_STAGES, ASSIGN_METHODS } = require("../config/leadOptions");
+const { dayRange } = require("../utils/dateHelpers");
+const { isSlotTaken } = require("./appointmentController");
+const { LEAD_STATUSES, LEAD_SOURCES, LEAD_STAGES, ASSIGN_METHODS, LEAD_ASSIGNEE_ROLES } = require("../config/leadOptions");
 
 const USER_FIELDS = "name email role";
 const MAX_IMPORT_ROWS = 1000;
@@ -13,6 +17,17 @@ const EDITABLE_FIELDS = [
   "name", "phone", "email", "age", "gender", "city", "treatment",
   "source", "status", "stage", "expectedRevenue", "lostReason", "notes",
 ];
+
+const PATIENT_FORM_FIELDS = ["name", "age", "gender", "phone", "email", "address", "bloodGroup", "conditions"];
+const APPOINTMENT_FORM_FIELDS = ["date", "time", "type", "notes"];
+
+const pick = (source = {}, keys) =>
+  Object.fromEntries(keys.filter((key) => source[key] !== undefined && source[key] !== "").map((key) => [key, source[key]]));
+
+const firstError = (doc) => {
+  const error = doc.validateSync();
+  return error && Object.values(error.errors)[0].message;
+};
 
 const pickFields = (body) => {
   const data = {};
@@ -55,8 +70,9 @@ const checkAssignRequest = async (res, method, userId) => {
   if (!ASSIGN_METHODS.includes(method)) fail(res, 400, "Choose a valid assignment method");
   if (method === "Manual") {
     if (!userId) fail(res, 400, "Select a user to assign");
-    const user = await User.findById(userId).select("_id");
+    const user = await User.findById(userId).select("role");
     if (!user) fail(res, 404, "Selected user not found");
+    if (!LEAD_ASSIGNEE_ROLES.includes(user.role)) fail(res, 400, "Leads can be assigned only to the sales team");
   }
 };
 
@@ -64,7 +80,8 @@ const populateLead = (query) =>
   query
     .populate("assignedTo", USER_FIELDS)
     .populate("assignmentHistory.from assignmentHistory.to assignmentHistory.by", "name")
-    .populate("patient", "name phone");
+    .populate("patient", "name phone")
+    .populate("appointment", "date time type status");
 
 // GET /api/leads?search=&status=&source=&stage=&assignedTo=<id|unassigned>&score=Hot|Warm|Cold
 const getLeads = asyncHandler(async (req, res) => {
@@ -178,7 +195,7 @@ const deleteLead = asyncHandler(async (req, res) => {
   const lead = await Lead.findByIdAndDelete(req.params.id);
   if (!lead) fail(res, 404, "Lead not found");
 
-  await FollowUp.deleteMany({ lead: lead._id });
+  await Promise.all([FollowUp.deleteMany({ lead: lead._id }), Estimate.deleteMany({ lead: lead._id })]);
   res.json({ message: "Lead deleted" });
 });
 
@@ -208,26 +225,43 @@ const assignLeads = asyncHandler(async (req, res) => {
   res.json({ message: `${leads.length} leads assigned`, updated: leads.length });
 });
 
-// POST /api/leads/:id/convert   creates (or links) a patient and moves the lead to OPD
+// POST /api/leads/:id/convert   { patient: {...}, appointment?: { date, time, type, notes } }
+// Links an existing patient with the same phone, otherwise creates one, and can book the first visit
 const convertLead = asyncHandler(async (req, res) => {
   const lead = await findLeadOr404(res, req.params.id);
   if (lead.patient) fail(res, 400, "This lead is already converted");
+  if (["Lost", "Not Interested"].includes(lead.status)) fail(res, 400, "Change the lead status before converting");
 
-  const patient =
-    (await Patient.findOne({ phone: lead.phone })) ||
-    (await Patient.create({
-      name: lead.name,
-      phone: lead.phone,
-      email: lead.email,
-      age: lead.age,
-      gender: lead.gender,
-      address: lead.city,
-      conditions: lead.treatment,
-    }));
+  const patientData = {
+    ...pick(lead, ["name", "phone", "email", "age", "gender"]),
+    ...pick({ address: lead.city, conditions: lead.treatment }, ["address", "conditions"]),
+    ...pick(req.body.patient, PATIENT_FORM_FIELDS),
+  };
 
-  lead.set({ patient: patient._id, status: "Converted", stage: "OPD", convertedAt: new Date() });
+  const existing = await Patient.findOne({ phone: patientData.phone });
+  const patient = existing || new Patient(patientData);
+  if (!existing) {
+    const message = firstError(patient);
+    if (message) fail(res, 400, message);
+  }
+
+  let appointment = null;
+  if (req.body.appointment) {
+    appointment = new Appointment({ ...pick(req.body.appointment, APPOINTMENT_FORM_FIELDS), patient: patient._id, status: "Confirmed" });
+    const message = firstError(appointment);
+    if (message) fail(res, 400, message);
+    if (appointment.date < dayRange().start) fail(res, 400, "Appointment date cannot be in the past");
+    if (await isSlotTaken(appointment)) fail(res, 400, "This time slot is already booked");
+  }
+
+  if (!existing) await patient.save();
+  if (appointment) await appointment.save();
+
+  lead.set({ patient: patient._id, appointment: appointment?._id || null, status: "Converted", stage: "OPD", convertedAt: new Date() });
   await lead.save();
-  res.json(await populateLead(Lead.findById(lead._id)));
+
+  const updated = await populateLead(Lead.findById(lead._id)).lean();
+  res.json({ ...updated, linkedExistingPatient: !!existing });
 });
 
 // POST /api/leads/import   { leads: [rows from CSV], assignMethod? }

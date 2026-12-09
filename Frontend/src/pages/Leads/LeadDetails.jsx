@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import {
   X, Phone, Mail, MapPin, Stethoscope, Megaphone, Layers, IndianRupee, UserRound,
   CalendarDays, Pencil, Trash2, UserCheck, CalendarPlus, CheckCircle2, ArrowRightLeft,
-  MessageCircle, BellPlus, Sparkles,
+  MessageCircle, BellPlus, Sparkles, FileText, FilePlus2,
 } from "lucide-react";
 import StatusBadge from "./components/StatusBadge";
 import ScoreBadge from "./components/ScoreBadge";
@@ -11,9 +11,15 @@ import AiSuggestion from "./components/AiSuggestion";
 import AddFollowUp from "../FollowUps/AddFollowUp";
 import CompleteFollowUp from "../FollowUps/CompleteFollowUp";
 import AddReminder from "../Reminders/AddReminder";
-import { getLead, convertLead } from "../../services/LeadService";
+import ConvertLead from "./ConvertLead";
+import AddEstimate from "../Estimates/AddEstimate";
+import EstimateDetails from "../Estimates/EstimateDetails";
+import EstimateBadge from "../Estimates/components/EstimateBadge";
+import { getLead } from "../../services/LeadService";
 import { getFollowUps } from "../../services/FollowUpService";
-import { getInitials, formatDate, formatCurrency, isMissed, whatsappLink } from "./leadHelpers";
+import { getEstimates } from "../../services/EstimateService";
+import { getInitials, formatDate, formatCurrency, isMissed, whatsappLink, toInputDate } from "./leadHelpers";
+import { formatTime } from "../Appointments/appointmentHelpers";
 
 function InfoRow({ icon: Icon, label, value }) {
   return (
@@ -45,20 +51,24 @@ function Section({ title, action, children }) {
 export default function LeadDetails({ leadId, onClose, onEdit, onDelete, onChanged }) {
   const [lead, setLead] = useState(null);
   const [followUps, setFollowUps] = useState([]);
+  const [estimates, setEstimates] = useState([]);
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
   const [converting, setConverting] = useState(false);
+  const [estimateForm, setEstimateForm] = useState(null);
+  const [viewingEstimate, setViewingEstimate] = useState(null);
   const [followUpForm, setFollowUpForm] = useState(null);
   const [addingReminder, setAddingReminder] = useState(false);
   const [completing, setCompleting] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([getLead(leadId), getFollowUps("", leadId)])
-      .then(([leadData, list]) => {
+    Promise.all([getLead(leadId), getFollowUps("", leadId), getEstimates({ lead: leadId })])
+      .then(([leadData, list, estimateList]) => {
         if (cancelled) return;
         setLead(leadData);
         setFollowUps(list);
+        setEstimates(estimateList);
       })
       .catch((e) => !cancelled && setError(e.message));
     return () => {
@@ -83,17 +93,14 @@ export default function LeadDetails({ leadId, onClose, onEdit, onDelete, onChang
     refresh();
   };
 
-  const handleConvert = async () => {
-    if (!window.confirm(`Convert ${lead.name} to a patient? A patient record will be created and the lead moves to OPD.`)) return;
-    setConverting(true);
-    try {
-      await convertLead(lead._id);
-      refresh();
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setConverting(false);
-    }
+  const afterConvert = () => {
+    setConverting(false);
+    refresh();
+  };
+
+  const afterEstimateSave = () => {
+    setEstimateForm(null);
+    refresh();
   };
 
   return (
@@ -158,20 +165,23 @@ export default function LeadDetails({ leadId, onClose, onEdit, onDelete, onChang
               </div>
 
               {lead.patient ? (
-                <Link
-                  to="/patients"
-                  className="flex items-center gap-2 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 transition hover:bg-emerald-100"
-                >
-                  <UserCheck className="h-4 w-4" /> Converted to patient on {formatDate(lead.convertedAt)}. View patients
-                </Link>
+                <div className="space-y-2 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+                  <Link to="/patients" className="flex items-center gap-2 font-medium hover:underline">
+                    <UserCheck className="h-4 w-4" /> Converted to patient {lead.patient.name} on {formatDate(lead.convertedAt)}
+                  </Link>
+                  {lead.appointment && (
+                    <Link to={`/appointments?date=${toInputDate(lead.appointment.date)}`} className="flex items-center gap-2 hover:underline">
+                      <CalendarDays className="h-4 w-4" /> {lead.appointment.type} on {formatDate(lead.appointment.date)} at {formatTime(lead.appointment.time)} ({lead.appointment.status})
+                    </Link>
+                  )}
+                </div>
               ) : (
                 !["Lost", "Not Interested"].includes(lead.status) && (
                   <button
-                    onClick={handleConvert}
-                    disabled={converting}
-                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 py-2.5 text-sm font-medium text-white transition hover:-translate-y-0.5 hover:bg-emerald-700 hover:shadow-lg disabled:opacity-60"
+                    onClick={() => setConverting(true)}
+                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 py-2.5 text-sm font-medium text-white transition hover:-translate-y-0.5 hover:bg-emerald-700 hover:shadow-lg"
                   >
-                    <UserCheck className="h-4 w-4" /> {converting ? "Converting..." : "Convert to Patient"}
+                    <UserCheck className="h-4 w-4" /> Convert to Patient
                   </button>
                 )
               )}
@@ -227,6 +237,36 @@ export default function LeadDetails({ leadId, onClose, onEdit, onDelete, onChang
                 )}
               </Section>
 
+              <Section
+                title={`Estimates (${estimates.length})`}
+                action={
+                  <button onClick={() => setEstimateForm({})} className="flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-800">
+                    <FilePlus2 className="h-4 w-4" /> Add
+                  </button>
+                }
+              >
+                {estimates.length === 0 ? (
+                  <p className="text-sm text-slate-400">No estimates yet</p>
+                ) : (
+                  <ul className="space-y-2">
+                    {estimates.map((estimate) => (
+                      <li
+                        key={estimate._id}
+                        onClick={() => setViewingEstimate(estimate)}
+                        className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-100 p-3 transition hover:border-blue-300 hover:bg-blue-50"
+                      >
+                        <FileText className="h-4 w-4 shrink-0 text-slate-400" />
+                        <div className="min-w-0 flex-1 text-sm">
+                          <p className="font-medium text-slate-900">{estimate.estimateNo} · {formatCurrency(estimate.total)}</p>
+                          <p className="truncate text-slate-500">{estimate.treatment}</p>
+                        </div>
+                        <EstimateBadge estimate={estimate} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Section>
+
               {lead.assignmentHistory?.length > 0 && (
                 <Section title="Assignment history">
                   <ul className="space-y-2">
@@ -274,6 +314,22 @@ export default function LeadDetails({ leadId, onClose, onEdit, onDelete, onChang
             setAddingReminder(false);
             onChanged?.();
           }}
+        />
+      )}
+      {converting && <ConvertLead lead={lead} onClose={() => setConverting(false)} onSaved={afterConvert} />}
+      {estimateForm && (
+        <AddEstimate estimate={estimateForm._id ? estimateForm : null} lead={lead} onClose={() => setEstimateForm(null)} onSaved={afterEstimateSave} />
+      )}
+      {viewingEstimate && (
+        <EstimateDetails
+          key={viewingEstimate._id}
+          estimate={viewingEstimate}
+          onClose={() => setViewingEstimate(null)}
+          onEdit={(estimate) => {
+            setViewingEstimate(null);
+            setEstimateForm(estimate);
+          }}
+          onChanged={refresh}
         />
       )}
       {completing && <CompleteFollowUp followUp={{ ...completing, lead }} onClose={() => setCompleting(null)} onSaved={afterFollowUpSave} />}
