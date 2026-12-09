@@ -1,5 +1,19 @@
 const CLINICAL = ["hospital_owner", "hospital_admin", "branch_manager", "doctor", "receptionist"];
 
+// Lead team. Doctors, accountants and patients do not use the CRM
+const CRM = [
+  "hospital_owner",
+  "hospital_admin",
+  "branch_manager",
+  "sales_manager",
+  "team_leader",
+  "counsellor",
+  "receptionist",
+  "marketing_executive",
+  "bd_executive",
+];
+const CRM_REPORTS = ["hospital_owner", "hospital_admin", "branch_manager", "sales_manager", "team_leader", "marketing_executive", "bd_executive"];
+
 // Which roles can open which page. "all" = every logged in user.
 // Keep this in sync with the authorize() lists in server.js
 export const MENU_ACCESS = {
@@ -17,6 +31,10 @@ export const MENU_ACCESS = {
   "/analytics": ["hospital_owner", "hospital_admin", "branch_manager", "sales_manager", "marketing_executive", "bd_executive", "accountant"],
   "/inventory": ["hospital_owner", "hospital_admin", "branch_manager", "accountant"],
   "/settings": "all",
+  "/leads": CRM,
+  "/follow-ups": CRM,
+  "/reminders": CRM,
+  "/crm-reports": CRM_REPORTS,
 };
 
 export const canAccess = (role, path) => {

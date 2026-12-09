@@ -8,6 +8,7 @@ const dotenv = require("dotenv");
 dotenv.config();
 
 const connectDB = require("./config/db");
+const { startReminderScheduler } = require("./utils/reminderScheduler");
 const { protect, authorize } = require("./middleware/authMiddleware");
 const { notFound, errorHandler } = require("./middleware/errorMiddleware");
 const crudRoutes = require("./routes/crudRoutes");
